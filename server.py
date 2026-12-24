@@ -6,6 +6,13 @@ from enum import IntEnum
 
 app = FastAPI()
 
+class GameState(IntEnum):
+    INITIAL_COUNTDOWN = 0
+    NEXT_LEVEL_COUNTDOWN = 1
+    PLAYING_CURRENT_LEVEL = 2
+    CURRENT_LEVEL_FINISHED = 3
+    GAME_OVER = 4
+
 class RoomState(IntEnum):
     WAITING_FOR_PLAYERS = 0
     GAME_STARTED = 1
@@ -32,7 +39,8 @@ class Player:
 class Room:
     def __init__(self, name: str):
         self.name: str = name
-        self.state: RoomState = RoomState.WAITING_FOR_PLAYERS
+        self.room_state: RoomState = RoomState.WAITING_FOR_PLAYERS
+        self.game_state: GameState = GameState.INITIAL_COUNTDOWN
         self.is_full: bool = False
         self.player_a: Player | None = None
         self.player_b: Player | None = None
@@ -42,9 +50,32 @@ class Room:
 
     async def gameLoop(self):
         loop = asyncio.get_running_loop()
+
+        while self.room_state == RoomState.GAME_STARTED:
+            start_time = loop.time()
+
+            # Initial countdown
+            if self.game_state == GameState.INITIAL_COUNTDOWN:
+                for count in range(5, -1, -1):
+                    server_message = ServerGameInitialCountdownMessage(
+                        type="server.game.initial.countdown",
+                        count=count
+                    )
+                    await self.player_a.websocket.send_text(server_message.model_dump_json())
+                    await self.player_b.websocket.send_text(server_message.model_dump_json())
+                    await asyncio.sleep(1)
+                self.game_state = GameState.PLAYING_CURRENT_LEVEL
+            elif self.game_state == GameState.PLAYING_CURRENT_LEVEL:
+                await asyncio.sleep(1)
+
+            elapsed_time = loop.time() - start_time
+            await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
+
+    async def broadcastPlayersBodyPoses(self):
+        loop = asyncio.get_running_loop()
         server_message: ServerPoseUpdateMessage
 
-        while True:
+        while self.room_state == RoomState.GAME_STARTED:
             start_time = loop.time()
 
             if self.player_b.body_pose is not None:
@@ -74,7 +105,8 @@ class Room:
 
     async def startGame(self):
         print("STARTING GAME")
-        self.state = RoomState.GAME_STARTED
+        self.room_state = RoomState.GAME_STARTED
+        self.game_state = GameState.INITIAL_COUNTDOWN
 
         assert self.player_a is not None
         assert self.player_b is not None
@@ -82,6 +114,7 @@ class Room:
         self.player_a_task = asyncio.create_task(self.handleIncomingPlayerMessages(self.player_a))
         self.player_b_task = asyncio.create_task(self.handleIncomingPlayerMessages(self.player_b))
         self.game_loop_task = asyncio.create_task(self.gameLoop())
+        self.game_loop_task = asyncio.create_task(self.broadcastPlayersBodyPoses())
 
     async def handleIncomingPlayerMessages(self, player: Player):
         try:
@@ -100,7 +133,7 @@ class Room:
     async def addPlayer(self, username: str, websocket: WebSocket) -> Player | None:
         player: Player | None = None
 
-        if self.state == RoomState.GAME_STARTED:
+        if self.room_state == RoomState.GAME_STARTED:
             await websocket.close(code=1008, reason="Game already started.")
             return None
 
@@ -162,6 +195,10 @@ class ClientPoseUpdateMessage(BaseModel):
 class ServerPoseUpdateMessage(BaseModel):
     type: Literal["server.pose.update"]
     payload: BodyPoseData
+
+class ServerGameInitialCountdownMessage(BaseModel):
+    type: Literal["server.game.initial.countdown"]
+    count: int
 
 def get_room(room_id: str) -> Room | None:
     return rooms.get(room_id)

@@ -149,7 +149,12 @@ function initializeWebSocketListeners(ws) {
   });
 
   ws.addEventListener("message", (e) => {
-    remoteBodyPose = JSON.parse(e.data).payload;
+    serverMessage = JSON.parse(e.data);
+    if (serverMessage.type=="server.pose.update") {
+        remoteBodyPose = JSON.parse(e.data).payload;
+    } else if (serverMessage.type=="server.game.initial.countdown") {
+        console.log(serverMessage);
+    }
   });
 
   ws.addEventListener("error", (e) => {
