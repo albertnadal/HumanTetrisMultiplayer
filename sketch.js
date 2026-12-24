@@ -1,6 +1,10 @@
 const DEBUG = false;
 
 let video = null;
+let maxBodyPoses = 10
+let bodyPosePatternImg = [];
+let currentBodyPoseId = 0;
+let gameStarted = true;
 var websocket = null
 let bodyPoseModel = null;
 let localBodyPose = null;
@@ -16,11 +20,26 @@ function preload() {
   bodyPoseModel = ml5.bodyPose();
 }
 
-function setup() {
+async function setup() {
   createCanvas(windowWidth, windowHeight);
 
+  // Load all body pose images
+  for (let i = 0; i < maxBodyPoses; i++) {
+    bodyPosePatternImg[i] = await loadImage(`images/${i}.png`);
+  }
+
   // Create the video and hide it
-  video = createCapture(VIDEO, { flipped: true });
+  let constraints = {
+    video: {
+      mandatory: {
+        minWidth: videoWidth,
+        minHeight: videoHeight
+      },
+      optional: [{ maxFrameRate: 30 }]
+    },
+    audio: false
+  };
+  video = createCapture(constraints, { flipped: true });
   video.size(videoWidth, videoHeight);
   video.hide();
 
@@ -41,7 +60,7 @@ function setup() {
 
 function draw() {
     background(0);
-    const crop = getVideoCrop();
+    const videoCrop = getVideoCrop(videoWidth, videoHeight);
     const panelWidth = width / 2;
     const panelHeight = height;
 
@@ -49,9 +68,15 @@ function draw() {
         video,
         0, 0,
         panelWidth, panelHeight,
-        crop.sx, crop.sy,
-        crop.sw, crop.sh
+        videoCrop.sx, videoCrop.sy,
+        videoCrop.sw, videoCrop.sh
     );
+
+    if (gameStarted) {
+        tint(255, 127.5);
+        drawBodyPosePatternById(currentBodyPoseId);
+        noTint();
+    }
 
     // Draw remote player body pose
     if (remoteBodyPose != null) {
@@ -59,7 +84,7 @@ function draw() {
             remoteBodyPose,
             remoteBodyPose.edges,
             panelWidth,
-            crop
+            videoCrop
         );
     }
 
@@ -70,7 +95,7 @@ function draw() {
             localBodyPose,
             localBodyEdges,
             0,
-            crop
+            videoCrop
         );
 
         if (isConnected && websocket.readyState === WebSocket.OPEN) {
@@ -130,6 +155,33 @@ function initializeWebSocketListeners(ws) {
   ws.addEventListener("error", (e) => {
     console.log("ERROR");
   });
+}
+
+function drawBodyPosePatternById(bodyPoseId) {
+    if (!bodyPosePatternImg[bodyPoseId]) return;
+
+    const panelWidth = width / 2;
+    const panelHeight = height;
+
+    // Escala per ajustar la imatge a l'alçada del panell
+    const scale = panelHeight / bodyPosePatternImg[bodyPoseId].height;
+
+    // Amplada de la imatge després de l'escalat
+    const scaledWidth = bodyPosePatternImg[bodyPoseId].width * scale;
+
+    // Amplada de la porció visible de la imatge
+    const visibleWidth = panelWidth / scale;
+
+    // Retall centrat horitzontalment
+    const sx = (bodyPosePatternImg[bodyPoseId].width - visibleWidth) / 2;
+
+    image(
+        bodyPosePatternImg[bodyPoseId],
+        0, 0,
+        panelWidth, panelHeight,
+        sx, 0,
+        visibleWidth, bodyPosePatternImg[bodyPoseId].height
+    );
 }
 
 function drawBodyPoseSkeletons(pose, edges, leftMargin, crop) {
