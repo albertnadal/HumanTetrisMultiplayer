@@ -9,7 +9,7 @@ app = FastAPI()
 class GameState(IntEnum):
     INITIAL_COUNTDOWN = 0
     NEXT_LEVEL_COUNTDOWN = 1
-    PLAYING_CURRENT_LEVEL = 2
+    PLAYING_BODY_POSE = 2
     CURRENT_LEVEL_FINISHED = 3
     GAME_OVER = 4
 
@@ -41,6 +41,7 @@ class Room:
         self.name: str = name
         self.room_state: RoomState = RoomState.WAITING_FOR_PLAYERS
         self.game_state: GameState = GameState.INITIAL_COUNTDOWN
+        self.current_pose_id = 0
         self.is_full: bool = False
         self.player_a: Player | None = None
         self.player_b: Player | None = None
@@ -56,17 +57,33 @@ class Room:
 
             # Initial countdown
             if self.game_state == GameState.INITIAL_COUNTDOWN:
-                for count in range(5, -1, -1):
+                for count in range(10, -1, -1):
                     server_message = ServerGameInitialCountdownMessage(
                         type="server.game.initial.countdown",
+                        text="{ Jugadors, poseu-vos a la vostra posició! }",
                         count=count
                     )
                     await self.player_a.websocket.send_text(server_message.model_dump_json())
                     await self.player_b.websocket.send_text(server_message.model_dump_json())
                     await asyncio.sleep(1)
-                self.game_state = GameState.PLAYING_CURRENT_LEVEL
-            elif self.game_state == GameState.PLAYING_CURRENT_LEVEL:
+                self.game_state = GameState.PLAYING_BODY_POSE
+            elif self.game_state == GameState.PLAYING_BODY_POSE:
+                textList = ["Let's go!", "Hurry up!", "Stay steady!", "[ You've got it! ]", "{ Done! }"]
+                textIndex = 0
+
+                for count in range(8, -1, -1):
+                    server_message = ServerGamePlayingBodyPoseMessage(
+                        type="server.game.playing.pose",
+                        pose_id=self.current_pose_id,
+                        text=textList[int(textIndex/2)] if int(textIndex/2) < len(textList) else "",
+                        count=count
+                    )
+                    textIndex += 1
+                    await self.player_a.websocket.send_text(server_message.model_dump_json())
+                    await self.player_b.websocket.send_text(server_message.model_dump_json())
+                    await asyncio.sleep(1)
                 await asyncio.sleep(1)
+                self.current_pose_id += 1
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
@@ -198,6 +215,13 @@ class ServerPoseUpdateMessage(BaseModel):
 
 class ServerGameInitialCountdownMessage(BaseModel):
     type: Literal["server.game.initial.countdown"]
+    text: str
+    count: int
+
+class ServerGamePlayingBodyPoseMessage(BaseModel):
+    type: Literal["server.game.playing.pose"]
+    pose_id: int
+    text: str
     count: int
 
 def get_room(room_id: str) -> Room | None:

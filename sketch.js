@@ -3,8 +3,9 @@ const DEBUG = false;
 let video = null;
 let maxBodyPoses = 10
 let bodyPosePatternImg = [];
-let currentBodyPoseId = 0;
-let gameStarted = true;
+let currentBodyPoseId = null;
+let gameStarted = false;
+let textTTF = null;
 var websocket = null
 let bodyPoseModel = null;
 let localBodyPose = null;
@@ -15,18 +16,24 @@ let isConnected = false;
 let videoWidth = 1920;
 let videoHeight = 1080;
 
-function preload() {
+let textToDrawTopCentered = null;
+let textToDrawMiddleCentered = null;
+
+async function preload() {
   // Load the bodyPose model
   bodyPoseModel = ml5.bodyPose();
-}
-
-async function setup() {
-  createCanvas(windowWidth, windowHeight);
 
   // Load all body pose images
   for (let i = 0; i < maxBodyPoses; i++) {
     bodyPosePatternImg[i] = await loadImage(`images/${i}.png`);
   }
+
+  // Load text font
+  textTTF = loadFont("fonts/LoveDays-2v7Oe.ttf");
+}
+
+async function setup() {
+  createCanvas(windowWidth, windowHeight);
 
   // Create the video and hide it
   let constraints = {
@@ -72,7 +79,7 @@ function draw() {
         videoCrop.sw, videoCrop.sh
     );
 
-    if (gameStarted) {
+    if (gameStarted && currentBodyPoseId != null) {
         tint(255, 127.5);
         drawBodyPosePatternById(currentBodyPoseId);
         noTint();
@@ -110,10 +117,33 @@ function draw() {
             websocket.send(JSON.stringify(msg));
         }
     }
+
+    if (textToDrawTopCentered != null) {
+        drawText(textToDrawTopCentered, 54, "#FFFFFF", textTTF, CENTER, height/5);
+    }
+
+    if (textToDrawMiddleCentered != null) {
+        drawText(textToDrawMiddleCentered, 160, "#FFFFFF", textTTF, CENTER, height/2);
+    }
 }
 
 function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
+}
+
+function drawText(theText, size, colorHex, font, horAlign, vertMargin) {
+  textFont(font);
+  textSize(size);
+  fill(colorHex);
+  textAlign(horAlign, BASELINE);
+  drawingContext.shadowColor = 'rgba(0, 0, 0, 0.6)';
+  drawingContext.shadowBlur = 5;
+  drawingContext.shadowOffsetX = 2;
+  drawingContext.shadowOffsetY = 2;
+  text(theText, width / 2, vertMargin + size/2);
+  drawingContext.shadowBlur = 0;
+  drawingContext.shadowOffsetX = 0;
+  drawingContext.shadowOffsetY = 0;
 }
 
 function getVideoCrop() {
@@ -152,8 +182,16 @@ function initializeWebSocketListeners(ws) {
     serverMessage = JSON.parse(e.data);
     if (serverMessage.type=="server.pose.update") {
         remoteBodyPose = JSON.parse(e.data).payload;
-    } else if (serverMessage.type=="server.game.initial.countdown") {
-        console.log(serverMessage);
+    }
+
+    if (serverMessage.type == "server.game.initial.countdown") {
+        gameStarted = true
+        textToDrawTopCentered = serverMessage.text;
+        textToDrawMiddleCentered = serverMessage.count;
+    } else if (serverMessage.type == "server.game.playing.pose") {
+        currentBodyPoseId = serverMessage.pose_id;
+        textToDrawTopCentered = serverMessage.text;
+        textToDrawMiddleCentered = serverMessage.count;
     }
   });
 
