@@ -1,10 +1,76 @@
 import asyncio
+import math
+import statistics
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from typing import Literal, List, Dict
 from pydantic import BaseModel, Field, ValidationError
 from enum import IntEnum
 
 app = FastAPI()
+
+body_poses = {
+  "0": [{
+          "a": "left_shoulder",
+          "b": "right_shoulder",
+          "angle": 180.0
+       },
+       {
+          "a": "left_shoulder",
+          "b": "left_elbow",
+          "angle": 0.0
+       },
+       {
+          "a": "left_elbow",
+          "b": "left_wrist",
+          "angle": 0.0
+       },
+       {
+          "a": "right_shoulder",
+          "b": "right_elbow",
+          "angle": 180.0
+       },
+       {
+          "a": "right_elbow",
+          "b": "right_wrist",
+          "angle": 180.0
+       },
+       {
+          "a": "left_shoulder",
+          "b": "left_hip",
+          "angle": 93.0
+       },
+       {
+          "a": "right_shoulder",
+          "b": "right_hip",
+          "angle": 79.0
+       },
+       {
+          "a": "left_hip",
+          "b": "left_knee",
+          "angle": 88.0
+       },
+       {
+          "a": "left_knee",
+          "b": "left_ankle",
+          "angle": 91.0
+       },
+       {
+          "a": "right_hip",
+          "b": "right_knee",
+          "angle": 91.0
+       },
+       {
+          "a": "right_knee",
+          "b": "right_ankle",
+          "angle": 94.0
+       },
+       {
+          "a": "left_hip",
+          "b": "right_hip",
+          "angle": 180.0
+       },
+       ]
+}
 
 class GameState(IntEnum):
     INITIAL_COUNTDOWN = 0
@@ -57,10 +123,10 @@ class Room:
 
             # Initial countdown
             if self.game_state == GameState.INITIAL_COUNTDOWN:
-                for count in range(10, -1, -1):
+                for count in range(5, -1, -1):
                     server_message = ServerGameInitialCountdownMessage(
                         type="server.game.initial.countdown",
-                        text="{ Jugadors, poseu-vos a la vostra posició! }",
+                        text="( Players, get into your positions! )",
                         count=count
                     )
                     await self.player_a.websocket.send_text(server_message.model_dump_json())
@@ -68,22 +134,35 @@ class Room:
                     await asyncio.sleep(1)
                 self.game_state = GameState.PLAYING_BODY_POSE
             elif self.game_state == GameState.PLAYING_BODY_POSE:
-                textList = ["Let's go!", "Hurry up!", "Stay steady!", "[ You've got it! ]", "{ Done! }"]
+                textList = ["Let's go!", "", "", "", "{ Done! }"]
                 textIndex = 0
+                messages_per_second = 1
 
                 for count in range(8, -1, -1):
-                    server_message = ServerGamePlayingBodyPoseMessage(
-                        type="server.game.playing.pose",
-                        pose_id=self.current_pose_id,
-                        text=textList[int(textIndex/2)] if int(textIndex/2) < len(textList) else "",
-                        count=count
-                    )
+                    for _ in range(messages_per_second):
+                        server_message = ServerGamePlayingBodyPoseMessage(
+                            type="server.game.playing.pose",
+                            pose_id=self.current_pose_id,
+                            pose_match=0.0,
+                            pose_match_opponent=0.0,
+                            text=textList[int(textIndex/2)] if int(textIndex/2) < len(textList) else "",
+                            count=count
+                        )
+                        player_a_pose_match: float = calculate_pose_match(self.player_a.body_pose, self.current_pose_id)
+                        player_b_pose_match: float = calculate_pose_match(self.player_b.body_pose, self.current_pose_id)
+
+                        server_message.pose_match = player_a_pose_match
+                        server_message.pose_match_opponent = player_b_pose_match
+                        await self.player_a.websocket.send_text(server_message.model_dump_json())
+
+                        server_message.pose_match = player_b_pose_match
+                        server_message.pose_match_opponent = player_a_pose_match
+                        await self.player_b.websocket.send_text(server_message.model_dump_json())
+
+                        await asyncio.sleep(1.0/messages_per_second)
                     textIndex += 1
-                    await self.player_a.websocket.send_text(server_message.model_dump_json())
-                    await self.player_b.websocket.send_text(server_message.model_dump_json())
-                    await asyncio.sleep(1)
                 await asyncio.sleep(1)
-                self.current_pose_id += 1
+                #self.current_pose_id += 1
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
@@ -141,6 +220,9 @@ class Room:
                 try:
                     client_message: ClientPoseUpdateMessage = ClientPoseUpdateMessage.model_validate_json(data)
                     player.body_pose: BodyPoseData = client_message.payload
+
+                    #angle = calculate_angle(player.body_pose.left_hip, player.body_pose.right_hip)
+                    #print(f"left_hip right_hip ANGLE:{angle}")
                 except ValidationError as e:
                     print("Received an invalid message: ")
                     print(e)
@@ -221,8 +303,40 @@ class ServerGameInitialCountdownMessage(BaseModel):
 class ServerGamePlayingBodyPoseMessage(BaseModel):
     type: Literal["server.game.playing.pose"]
     pose_id: int
+    pose_match: float
+    pose_match_opponent: float
     text: str
     count: int
+
+def calculate_angle(p1: Point, p2: Point) -> float:
+    dx = p2.x - p1.x
+    dy = p2.y - p1.y
+    return abs(math.degrees(math.atan2(dy, dx)))
+
+def angle_similarity(angle1: float, angle2: float) -> float:
+    diff = abs((angle1 - angle2 + 180) % 360 - 180)
+    similarity = (1.0 - diff / 180.0) * 100.0
+    return similarity
+
+def calculate_pose_match(body_pose: BodyPoseData | None, pose_id: int) -> float:
+    if str(pose_id) not in body_poses:
+        return 0.0
+
+    matches: List[float] = []
+
+    print("- - - - - - - - - - - -")
+    for body_constraint in body_poses[str(pose_id)]:
+        point_a: Point | None = getattr(body_pose, body_constraint["a"], None)
+        point_b: Point | None = getattr(body_pose, body_constraint["b"], None)
+        expected_angle: float | None = body_constraint["angle"] if "angle" in body_constraint else None
+        if point_a is None or point_b is None or expected_angle is None:
+            return 0.0
+
+        angle: float = calculate_angle(point_a, point_b)
+        print(f" ({body_constraint["a"]})({body_constraint["b"]})(exp:{expected_angle})(ang:{angle})(%:{angle_similarity(angle, expected_angle)})")
+        matches.append(angle_similarity(angle, expected_angle))
+    print(f" (MATCH:{statistics.mean(matches)})")
+    return statistics.mean(matches)
 
 def get_room(room_id: str) -> Room | None:
     return rooms.get(room_id)

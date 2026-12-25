@@ -18,6 +18,8 @@ let videoHeight = 1080;
 
 let textToDrawTopCentered = null;
 let textToDrawMiddleCentered = null;
+let textToDrawTopLeftCentered = null;
+let textToDrawTopRightCentered = null;
 
 async function preload() {
   // Load the bodyPose model
@@ -119,11 +121,19 @@ function draw() {
     }
 
     if (textToDrawTopCentered != null) {
-        drawText(textToDrawTopCentered, 54, "#FFFFFF", textTTF, CENTER, height/5);
+        drawText(textToDrawTopCentered, 54, "#FFFFFF", textTTF, CENTER, width / 2, height/5);
     }
 
     if (textToDrawMiddleCentered != null) {
-        drawText(textToDrawMiddleCentered, 160, "#FFFFFF", textTTF, CENTER, height/2);
+        drawText(textToDrawMiddleCentered, 160, "#FFFFFF", textTTF, CENTER, width / 2, height/2);
+    }
+
+    if (textToDrawTopLeftCentered != null) {
+        drawText(textToDrawTopLeftCentered, 60, "#FFFFFF", textTTF, CENTER, panelWidth / 2, height/8);
+    }
+
+    if (textToDrawTopRightCentered != null) {
+        drawText(textToDrawTopRightCentered, 60, "#FFFFFF", textTTF, CENTER, width - panelWidth / 2, height/8);
     }
 }
 
@@ -131,7 +141,7 @@ function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
 }
 
-function drawText(theText, size, colorHex, font, horAlign, vertMargin) {
+function drawText(theText, size, colorHex, font, horAlign, horPosition, vertMargin) {
   textFont(font);
   textSize(size);
   fill(colorHex);
@@ -140,7 +150,7 @@ function drawText(theText, size, colorHex, font, horAlign, vertMargin) {
   drawingContext.shadowBlur = 5;
   drawingContext.shadowOffsetX = 2;
   drawingContext.shadowOffsetY = 2;
-  text(theText, width / 2, vertMargin + size/2);
+  text(theText, horPosition, vertMargin + size/2);
   drawingContext.shadowBlur = 0;
   drawingContext.shadowOffsetX = 0;
   drawingContext.shadowOffsetY = 0;
@@ -192,6 +202,8 @@ function initializeWebSocketListeners(ws) {
         currentBodyPoseId = serverMessage.pose_id;
         textToDrawTopCentered = serverMessage.text;
         textToDrawMiddleCentered = serverMessage.count;
+        textToDrawTopLeftCentered = "Match "+serverMessage.pose_match.toFixed(1)+"%";
+        textToDrawTopRightCentered = "Match "+serverMessage.pose_match_opponent.toFixed(1)+"%";
     }
   });
 
