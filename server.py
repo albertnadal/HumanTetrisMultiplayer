@@ -136,7 +136,7 @@ class Room:
             elif self.game_state == GameState.PLAYING_BODY_POSE:
                 textList = ["Let's go!", "", "", "", "{ Done! }"]
                 textIndex = 0
-                messages_per_second = 1
+                messages_per_second = 4
 
                 for count in range(8, -1, -1):
                     for _ in range(messages_per_second):

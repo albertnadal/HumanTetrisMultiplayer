@@ -1,11 +1,24 @@
 const DEBUG = false;
 
+const GameState = Object.freeze({
+    ENTER_NAME: 0,
+    MAIN_MENU: 1,
+    SHOW_INSTRUCTIONS: 2,
+    SHOW_ROOMS: 3,
+    PLAYING: 4,
+    GAME_OVER: 5
+});
+
+let currentGameState = GameState.ENTER_NAME;
 let video = null;
 let maxBodyPoses = 10
 let bodyPosePatternImg = [];
+let topTabImg = null;
 let currentBodyPoseId = null;
 let gameStarted = false;
-let textTTF = null;
+let textFontA = null;
+let textFontB = null;
+let topPanelHeight = 0;
 var websocket = null
 let bodyPoseModel = null;
 let localBodyPose = null;
@@ -21,6 +34,12 @@ let textToDrawMiddleCentered = null;
 let textToDrawTopLeftCentered = null;
 let textToDrawTopRightCentered = null;
 
+let localPlayerName = null;
+let remotePlayerName = null;
+
+let enterNameInput = null;
+let enterNameButton = null;
+
 async function preload() {
   // Load the bodyPose model
   bodyPoseModel = ml5.bodyPose();
@@ -30,12 +49,18 @@ async function preload() {
     bodyPosePatternImg[i] = await loadImage(`images/${i}.png`);
   }
 
-  // Load text font
-  textTTF = loadFont("fonts/LoveDays-2v7Oe.ttf");
+  // Load text fonts
+  textFontA = await loadFont("fonts/LoveDays-2v7Oe.ttf");
+  textFontB = await loadFont("fonts/Freedom-10eM.ttf");
+
+  // Load other images
+  topTabImg = await loadImage("images/top_tab.png");
 }
 
 async function setup() {
   createCanvas(windowWidth, windowHeight);
+
+  showEnterPlayerNameForm();
 
   // Create the video and hide it
   let constraints = {
@@ -48,6 +73,7 @@ async function setup() {
     },
     audio: false
   };
+
   video = createCapture(constraints, { flipped: true });
   video.size(videoWidth, videoHeight);
   video.hide();
@@ -69,76 +95,151 @@ async function setup() {
 
 function draw() {
     background(0);
-    const videoCrop = getVideoCrop(videoWidth, videoHeight);
-    const panelWidth = width / 2;
-    const panelHeight = height;
+    imageMode(CORNER);
 
-    image(
-        video,
-        0, 0,
-        panelWidth, panelHeight,
-        videoCrop.sx, videoCrop.sy,
-        videoCrop.sw, videoCrop.sh
-    );
+    if (currentGameState == GameState.ENTER_NAME) {
+        image(video, 0, 0, width, height);
+        drawText("ENTER YOUR NAME", 60, "#FFFFFF", textFontA, CENTER, width / 2, height / 3);
+    } else if (currentGameState == GameState.PLAYING) {
+        const videoCrop = getVideoCrop(videoWidth, videoHeight);
+        const panelWidth = width / 2;
+        const panelHeight = height;
+        const topPanelHeight = height * 0.05;
 
-    if (gameStarted && currentBodyPoseId != null) {
-        tint(255, 127.5);
-        drawBodyPosePatternById(currentBodyPoseId);
-        noTint();
-    }
+        image(video, 0, 0, panelWidth, panelHeight, videoCrop.sx, videoCrop.sy, videoCrop.sw, videoCrop.sh);
 
-    // Draw remote player body pose
-    if (remoteBodyPose != null) {
-        drawBodyPoseSkeletons(
-            remoteBodyPose,
-            remoteBodyPose.edges,
-            panelWidth,
-            videoCrop
-        );
-    }
+        if (gameStarted && currentBodyPoseId != null) {
+            tint(255, 127.5);
+            drawBodyPosePatternById(currentBodyPoseId);
+            noTint();
+        }
 
-    // Draw local player body pose and send to server
-    if (localBodyPose != null && localBodyEdges != null) {
+        // Draw remote player body pose
+        if (remoteBodyPose != null) {
+            drawBodyPoseSkeletons(
+                remoteBodyPose,
+                remoteBodyPose.edges,
+                panelWidth,
+                videoCrop
+            );
+        }
 
-        drawBodyPoseSkeletons(
-            localBodyPose,
-            localBodyEdges,
-            0,
-            videoCrop
-        );
+        // Draw local player body pose and send to server
+        if (localBodyPose != null && localBodyEdges != null) {
 
-        if (isConnected && websocket.readyState === WebSocket.OPEN) {
-            const msg = {
-                type: "client.pose.update",
-                payload: {
-                    ...localBodyPose,
-                    edges: localBodyEdges
-                }
-            };
+            drawBodyPoseSkeletons(
+                localBodyPose,
+                localBodyEdges,
+                0,
+                videoCrop
+            );
 
-            websocket.send(JSON.stringify(msg));
+            if (isConnected && websocket.readyState === WebSocket.OPEN) {
+                const msg = {
+                    type: "client.pose.update",
+                    payload: {
+                        ...localBodyPose,
+                        edges: localBodyEdges
+                    }
+                };
+
+                websocket.send(JSON.stringify(msg));
+            }
+        }
+
+        imageMode(CENTER);
+        image(topTabImg, panelWidth/2, topPanelHeight + (topPanelHeight/2) - 2, (topTabImg.width * topPanelHeight) / topTabImg.height, topPanelHeight);
+        image(topTabImg, panelWidth + panelWidth/2, topPanelHeight + (topPanelHeight/2) - 2, (topTabImg.width * topPanelHeight) / topTabImg.height, topPanelHeight);
+
+        fill('#3a86ff');
+        noStroke();
+        rect(0, 0, width, topPanelHeight);
+
+        if (localPlayerName != null) {
+            drawText(localPlayerName, topPanelHeight/1.2, "#FFFFFF", textFontB, CENTER, panelWidth/2, topPanelHeight + topPanelHeight/5)
+        }
+
+        if (remotePlayerName != null) {
+            drawText(remotePlayerName, topPanelHeight/1.2, "#FFFFFF", textFontB, CENTER, panelWidth + panelWidth/2, topPanelHeight + topPanelHeight/5)
+        }
+
+        if (textToDrawTopCentered != null) {
+            drawText(textToDrawTopCentered, 54, "#FFFFFF", textFontA, CENTER, width / 2, height/5);
+        }
+
+        if (textToDrawMiddleCentered != null) {
+            drawText(textToDrawMiddleCentered, 160, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
+        }
+
+        if (textToDrawTopLeftCentered != null) {
+            drawText(textToDrawTopLeftCentered, 60, "#FFFFFF", textFontA, CENTER, panelWidth / 2, height/8);
+        }
+
+        if (textToDrawTopRightCentered != null) {
+            drawText(textToDrawTopRightCentered, 60, "#FFFFFF", textFontA, CENTER, width - panelWidth / 2, height/8);
         }
     }
+}
 
-    if (textToDrawTopCentered != null) {
-        drawText(textToDrawTopCentered, 54, "#FFFFFF", textTTF, CENTER, width / 2, height/5);
+function showEnterPlayerNameForm() {
+    enterNameInput = createInput("");
+    enterNameInput.attribute("placeholder", "Enter your nickname");
+    enterNameInput.size(450, 55);
+    enterNameInput.style("font-family", "Freedom-10eM");
+    enterNameInput.style("font-size", "24px");
+    enterNameInput.style("text-align", "center");
+    enterNameInput.style("border-radius", "15px");
+    enterNameInput.style("border", "2px solid #3a86ff");
+    enterNameInput.style("background-color", "#252538");
+    enterNameInput.style("color", "#ffffff");
+    enterNameInput.style("outline", "none");
+    enterNameInput.style("padding", "5px 15px");
+    enterNameInput.style("box-sizing", "border-box");
+    enterNameInput.position(width / 2 - 450/2, height / 2 - 30);
+
+    enterNameButton = createButton("PLAY!");
+    enterNameButton.size(200, 50);
+    enterNameButton.style("font-family", "LoveDays-2v7Oe");
+    enterNameButton.style("font-size", "32px");
+    enterNameButton.style("font-weight", "bold");
+    enterNameButton.style("border-radius", "12px");
+    enterNameButton.style("border", "none");
+    enterNameButton.style("background-color", "#3a86ff");
+    enterNameButton.style("color", "#ffffff");
+    enterNameButton.style("cursor", "pointer");
+    enterNameButton.position(width / 2 - 200/2, height / 2 + 45);
+    enterNameButton.mousePressed(submitPlayerName);
+
+    enterNameInput.elt.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            submitPlayerName();
+        }
+    });
+}
+
+function submitPlayerName() {
+    const playerName = enterNameInput.value().trim();
+
+    if (playerName.length === 0) {
+        return;
     }
 
-    if (textToDrawMiddleCentered != null) {
-        drawText(textToDrawMiddleCentered, 160, "#FFFFFF", textTTF, CENTER, width / 2, height/2);
-    }
+    localPlayerName = playerName;
+    currentGameState = GameState.PLAYING;
 
-    if (textToDrawTopLeftCentered != null) {
-        drawText(textToDrawTopLeftCentered, 60, "#FFFFFF", textTTF, CENTER, panelWidth / 2, height/8);
-    }
+    enterNameInput.remove();
+    enterNameButton.remove();
 
-    if (textToDrawTopRightCentered != null) {
-        drawText(textToDrawTopRightCentered, 60, "#FFFFFF", textTTF, CENTER, width - panelWidth / 2, height/8);
-    }
+    enterNameInput = null;
+    enterNameButton = null;
 }
 
 function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
+    if ((enterNameInput != null) && (enterNameButton != null)) {
+        enterNameInput.position(width / 2 - 450/2, height / 2 - 30);
+        enterNameButton.position(width / 2 - 200/2, height / 2 + 45);
+    }
 }
 
 function drawText(theText, size, colorHex, font, horAlign, horPosition, vertMargin) {
@@ -190,7 +291,7 @@ function initializeWebSocketListeners(ws) {
 
   ws.addEventListener("message", (e) => {
     serverMessage = JSON.parse(e.data);
-    if (serverMessage.type=="server.pose.update") {
+    if (serverMessage.type == "server.pose.update") {
         remoteBodyPose = JSON.parse(e.data).payload;
     }
 
