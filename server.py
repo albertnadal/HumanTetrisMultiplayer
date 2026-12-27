@@ -88,6 +88,10 @@ class Player:
         self.username: str = username
         self.websocket: WebSocket = websocket
         self.body_pose: BodyPoseData | None = None
+        self.wins_sequence: str | None = None
+        self.wins_sequence_opponent: str | None = None
+        self.last_pose_match: float | None = None
+        self.last_pose_match_opponent: float | None = None
 
     async def waitUntilDisconnected(self):
         try:
@@ -137,6 +141,10 @@ class Room:
                 textList = ["Let's go!", "", "", "", "{ Done! }"]
                 textIndex = 0
                 messages_per_second = 4
+                self.player_a.last_pose_match = 0.0
+                self.player_a.last_pose_match_opponent = 0.0
+                self.player_b.last_pose_match = 0.0
+                self.player_b.last_pose_match_opponent = 0.0
 
                 for count in range(8, -1, -1):
                     for _ in range(messages_per_second):
@@ -148,21 +156,47 @@ class Room:
                             text=textList[int(textIndex/2)] if int(textIndex/2) < len(textList) else "",
                             count=count
                         )
-                        player_a_pose_match: float = calculate_pose_match(self.player_a.body_pose, self.current_pose_id)
-                        player_b_pose_match: float = calculate_pose_match(self.player_b.body_pose, self.current_pose_id)
+                        self.player_a.last_pose_match = calculate_pose_match(self.player_a.body_pose, self.current_pose_id)
+                        self.player_b.last_pose_match = calculate_pose_match(self.player_b.body_pose, self.current_pose_id)
 
-                        server_message.pose_match = player_a_pose_match
-                        server_message.pose_match_opponent = player_b_pose_match
+                        server_message.pose_match = self.player_a.last_pose_match
+                        server_message.pose_match_opponent = self.player_b.last_pose_match
                         await self.player_a.websocket.send_text(server_message.model_dump_json())
 
-                        server_message.pose_match = player_b_pose_match
-                        server_message.pose_match_opponent = player_a_pose_match
+                        server_message.pose_match = self.player_b.last_pose_match
+                        server_message.pose_match_opponent = self.player_a.last_pose_match
                         await self.player_b.websocket.send_text(server_message.model_dump_json())
 
                         await asyncio.sleep(1.0/messages_per_second)
                     textIndex += 1
-                await asyncio.sleep(1)
-                #self.current_pose_id += 1
+
+                if self.player_a.last_pose_match >= self.player_b.last_pose_match:
+                    self.player_a.wins_sequence += "W"
+                    self.player_b.wins_sequence += "L"
+                else:
+                    self.player_a.wins_sequence += "L"
+                    self.player_b.wins_sequence += "W"
+
+                self.player_a.wins_sequence_opponent = self.player_b.wins_sequence
+                self.player_b.wins_sequence_opponent = self.player_a.wins_sequence
+
+                for player in [self.player_a, self.player_b]:
+                    is_winner: bool = (player.wins_sequence[-1] == 'W')
+                    server_message = ServerGameBodyPoseResultMessage(
+                        type="server.game.playing.pose.result",
+                        pose_id=self.current_pose_id,
+                        pose_match=player.last_pose_match,
+                        pose_match_opponent=player.last_pose_match_opponent,
+                        wins_sequence=player.wins_sequence,
+                        wins_sequence_opponent=player.wins_sequence_opponent,
+                        is_winner=is_winner,
+                        text="[ You WIN this round! ]" if is_winner else "[ You LOSE this round! ]"
+                    )
+                    await player.websocket.send_text(server_message.model_dump_json())
+
+                await asyncio.sleep(3)
+                self.current_pose_id += 1
+                #self.game_state = GameState.NEXT_LEVEL_COUNTDOWN
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
@@ -206,6 +240,11 @@ class Room:
 
         assert self.player_a is not None
         assert self.player_b is not None
+
+        self.player_a.wins_sequence = ""
+        self.player_a.wins_sequence_opponent = ""
+        self.player_b.wins_sequence = ""
+        self.player_b.wins_sequence_opponent = ""
 
         self.player_a_task = asyncio.create_task(self.handleIncomingPlayerMessages(self.player_a))
         self.player_b_task = asyncio.create_task(self.handleIncomingPlayerMessages(self.player_b))
@@ -307,6 +346,16 @@ class ServerGamePlayingBodyPoseMessage(BaseModel):
     pose_match_opponent: float
     text: str
     count: int
+
+class ServerGameBodyPoseResultMessage(BaseModel):
+    type: Literal["server.game.playing.pose.result"]
+    pose_id: int
+    pose_match: float
+    pose_match_opponent: float
+    wins_sequence: str
+    wins_sequence_opponent: str
+    is_winner: bool
+    text: str
 
 def calculate_angle(p1: Point, p2: Point) -> float:
     dx = p2.x - p1.x

@@ -14,6 +14,8 @@ let video = null;
 let maxBodyPoses = 10
 let bodyPosePatternImg = [];
 let topTabImg = null;
+let trophyWinImg = null;
+let trophyLostImg = null;
 let currentBodyPoseId = null;
 let gameStarted = false;
 let textFontA = null;
@@ -36,6 +38,8 @@ let textToDrawTopRightCentered = null;
 
 let localPlayerName = null;
 let remotePlayerName = null;
+let localPlayerWinsSequence = null
+let remotePlayerWinsSequence = null
 
 let enterNameInput = null;
 let enterNameButton = null;
@@ -55,6 +59,8 @@ async function preload() {
 
   // Load other images
   topTabImg = await loadImage("images/top_tab.png");
+  trophyWinImg = await loadImage("images/trophy_enabled.png");
+  trophyLostImg = await loadImage("images/trophy_disabled.png");
 }
 
 async function setup() {
@@ -178,6 +184,10 @@ function draw() {
         if (textToDrawTopRightCentered != null) {
             drawText(textToDrawTopRightCentered, 60, "#FFFFFF", textFontA, CENTER, width - panelWidth / 2, height/8);
         }
+
+        drawPlayersWinsSequences(topPanelHeight, panelWidth)
+    } else if (currentGameState == GameState.PLAYING) {
+
     }
 }
 
@@ -242,6 +252,28 @@ function windowResized() {
     }
 }
 
+function drawPlayersWinsSequences(topPanelHeight, panelWidth) {
+    if ((localPlayerWinsSequence == null) || (remotePlayerWinsSequence == null)) {
+        return;
+    }
+
+    let spacing = 8;
+    icon_height = topPanelHeight * 0.9;
+    icon_width = (trophyLostImg.width * icon_height) / trophyLostImg.height;
+    sequence_width = (icon_width + spacing) * localPlayerWinsSequence.length;
+    x_offset = (panelWidth / 2) - (sequence_width / 2);
+    for (let x=0; x<localPlayerWinsSequence.length; x++) {
+        let img = (localPlayerWinsSequence[x] == 'W') ? trophyWinImg : trophyLostImg;
+        image(img, x_offset + (x * (icon_width + spacing)), 14, icon_width, icon_height);
+    }
+
+    x_offset += panelWidth;
+    for (let x=0; x<remotePlayerWinsSequence.length; x++) {
+        let img = (remotePlayerWinsSequence[x] == 'W') ? trophyWinImg : trophyLostImg;
+        image(img, x_offset + (x * (icon_width + spacing)), 14, icon_width, icon_height);
+    }
+}
+
 function drawText(theText, size, colorHex, font, horAlign, horPosition, vertMargin) {
   textFont(font);
   textSize(size);
@@ -296,13 +328,23 @@ function initializeWebSocketListeners(ws) {
     }
 
     if (serverMessage.type == "server.game.initial.countdown") {
-        gameStarted = true
+        gameStarted = true;
+        localPlayerWinsSequence = "";
+        remotePlayerWinsSequence = "";
         textToDrawTopCentered = serverMessage.text;
         textToDrawMiddleCentered = serverMessage.count;
     } else if (serverMessage.type == "server.game.playing.pose") {
         currentBodyPoseId = serverMessage.pose_id;
         textToDrawTopCentered = serverMessage.text;
         textToDrawMiddleCentered = serverMessage.count;
+        textToDrawTopLeftCentered = "Match "+serverMessage.pose_match.toFixed(1)+"%";
+        textToDrawTopRightCentered = "Match "+serverMessage.pose_match_opponent.toFixed(1)+"%";
+    } else if (serverMessage.type == "server.game.playing.pose.result") {
+        currentBodyPoseId = serverMessage.pose_id;
+        localPlayerWinsSequence = serverMessage.wins_sequence;
+        remotePlayerWinsSequence = serverMessage.wins_sequence_opponent;
+        textToDrawTopCentered = serverMessage.text;
+        textToDrawMiddleCentered = "";
         textToDrawTopLeftCentered = "Match "+serverMessage.pose_match.toFixed(1)+"%";
         textToDrawTopRightCentered = "Match "+serverMessage.pose_match_opponent.toFixed(1)+"%";
     }
