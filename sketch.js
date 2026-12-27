@@ -253,25 +253,28 @@ function windowResized() {
 }
 
 function drawPlayersWinsSequences(topPanelHeight, panelWidth) {
-    if ((localPlayerWinsSequence == null) || (remotePlayerWinsSequence == null)) {
+    if (localPlayerWinsSequence == null || remotePlayerWinsSequence == null || !trophyLostImg || !trophyWinImg) {
         return;
     }
 
-    let spacing = 8;
-    icon_height = topPanelHeight * 0.9;
-    icon_width = (trophyLostImg.width * icon_height) / trophyLostImg.height;
-    sequence_width = (icon_width + spacing) * localPlayerWinsSequence.length;
-    x_offset = (panelWidth / 2) - (sequence_width / 2);
-    for (let x=0; x<localPlayerWinsSequence.length; x++) {
-        let img = (localPlayerWinsSequence[x] == 'W') ? trophyWinImg : trophyLostImg;
-        image(img, x_offset + (x * (icon_width + spacing)), 14, icon_width, icon_height);
+    const spacing = 8;
+    const iconHeight = topPanelHeight * 0.75;
+    const iconWidth = (trophyLostImg.width * iconHeight) / trophyLostImg.height;
+    const y = (topPanelHeight - iconHeight) / 2;
+
+    function drawSequence(sequence, panelX) {
+        imageMode(CORNER);
+        const sequenceWidth = sequence.length * iconWidth + Math.max(0, sequence.length - 1) * spacing;
+        const xOffset = panelX + (panelWidth - sequenceWidth) / 2;
+
+        for (let i = 0; i < sequence.length; i++) {
+            const img = sequence[i] === 'W' ? trophyWinImg : trophyLostImg;
+            image(img, xOffset + i * (iconWidth + spacing), y, iconWidth, iconHeight);
+        }
     }
 
-    x_offset += panelWidth;
-    for (let x=0; x<remotePlayerWinsSequence.length; x++) {
-        let img = (remotePlayerWinsSequence[x] == 'W') ? trophyWinImg : trophyLostImg;
-        image(img, x_offset + (x * (icon_width + spacing)), 14, icon_width, icon_height);
-    }
+    drawSequence(localPlayerWinsSequence, 0);
+    drawSequence(remotePlayerWinsSequence, panelWidth);
 }
 
 function drawText(theText, size, colorHex, font, horAlign, horPosition, vertMargin) {
