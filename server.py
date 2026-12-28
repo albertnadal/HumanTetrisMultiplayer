@@ -55,6 +55,7 @@ class Room:
         self.player_a_task: asyncio.Task[None]
         self.player_b_task: asyncio.Task[None]
         self.game_loop_task: asyncio.Task[None]
+        self.broadcast_players_poses_task: asyncio.Task[None]
 
     async def gameLoop(self):
         loop = asyncio.get_running_loop()
@@ -171,11 +172,15 @@ class Room:
                         text=text_msg
                     )
                     await player.websocket.send_text(server_message.model_dump_json())
-                await asyncio.sleep(5)
+                await asyncio.sleep(8)
 
                 # Disconnect websockets and clean room
                 for player in [self.player_a, self.player_b]:
+                    print(f"Player '{player.username}' is leaving the room '{self.name}'. Reason: Game over.")
                     await player.websocket.close(code=1008, reason="Game over.")
+
+                await self.resetRoom()
+                return # Finish the game loop task by itself
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
@@ -197,6 +202,8 @@ class Room:
                     await self.player_a.websocket.send_text(server_message.model_dump_json())
                 except WebSocketDisconnect:
                     print(f"Player '{self.player_a.username}' has been disconnected.")
+                except asyncio.CancelledError:
+                    raise
 
             if self.player_a.body_pose is not None:
                 try:
@@ -208,6 +215,8 @@ class Room:
                     await self.player_b.websocket.send_text(server_message.model_dump_json())
                 except WebSocketDisconnect:
                     print(f"Player '{self.player_b.username}' has been disconnected.")
+                except asyncio.CancelledError:
+                    raise
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure 30 FPS
@@ -238,7 +247,7 @@ class Room:
         self.player_a_task = asyncio.create_task(self.handleIncomingPlayerMessages(self.player_a))
         self.player_b_task = asyncio.create_task(self.handleIncomingPlayerMessages(self.player_b))
         self.game_loop_task = asyncio.create_task(self.gameLoop())
-        self.game_loop_task = asyncio.create_task(self.broadcastPlayersBodyPoses())
+        self.broadcast_players_poses_task = asyncio.create_task(self.broadcastPlayersBodyPoses())
 
     async def handleIncomingPlayerMessages(self, player: Player):
         try:
@@ -256,6 +265,36 @@ class Room:
                     print(e)
         except WebSocketDisconnect:
             print(f"Player '{player.username}' has been disconnected.")
+        except asyncio.CancelledError:
+            raise
+
+    async def resetRoom(self):
+        # Stop all running tasks
+        if (self.player_a_task is not None and self.player_b_task is not None and self.broadcast_players_poses_task is not None):
+            tasks = [
+                self.player_a_task,
+                self.player_b_task,
+                self.broadcast_players_poses_task
+            ]
+
+            for task in tasks:
+                if task and not task.done():
+                    task.cancel()
+
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+            self.player_a_task = None
+            self.player_b_task = None
+            self.game_loop_task = None
+            self.broadcast_players_poses_task = None
+
+        # Reset variables with default values
+        self.room_state: RoomState = RoomState.WAITING_FOR_PLAYERS
+        self.game_state: GameState = GameState.INITIAL_COUNTDOWN
+        self.current_pose_id = 0
+        self.is_full = False
+        self.player_a = None
+        self.player_b = None
 
     async def addPlayer(self, username: str, websocket: WebSocket) -> Player | None:
         player: Player | None = None
@@ -266,12 +305,10 @@ class Room:
 
         if self.player_a is None:
             player = self.player_a = Player(username, websocket)
-            print(f"Player A '{username}' joined room '{self.name}'.")
-
+            print(f"Player '{username}' joined room '{self.name}'.")
         elif self.player_b is None:
             player = self.player_b = Player(username, websocket)
-            print(f"Player B '{username}' joined room '{self.name}'.")
-
+            print(f"Player '{username}' joined room '{self.name}'.")
         else:
             await websocket.close(code=1008, reason="Room is full.")
             return None
@@ -375,7 +412,7 @@ def calculate_pose_match(body_pose: BodyPoseData | None, pose_id: int) -> float:
 
     matches: List[float] = []
 
-    print("- - - - - - - - - - - -")
+    #print("- - - - - - - - - - - -")
     for body_constraint in body_poses[str(pose_id)]:
         point_a: Point | None = getattr(body_pose, body_constraint["a"], None)
         point_b: Point | None = getattr(body_pose, body_constraint["b"], None)
@@ -384,9 +421,9 @@ def calculate_pose_match(body_pose: BodyPoseData | None, pose_id: int) -> float:
             return 0.0
 
         angle: float = calculate_angle(point_a, point_b)
-        print(f" ({body_constraint["a"]})({body_constraint["b"]})(exp:{expected_angle})(ang:{angle})(%:{angle_similarity(angle, expected_angle)})")
+        #print(f" ({body_constraint["a"]})({body_constraint["b"]})(exp:{expected_angle})(ang:{angle})(%:{angle_similarity(angle, expected_angle)})")
         matches.append(angle_similarity(angle, expected_angle))
-    print(f" (MATCH:{statistics.mean(matches)})")
+    #print(f" (MATCH:{statistics.mean(matches)})")
     return statistics.mean(matches)
 
 def get_room(room_id: str) -> Room | None:
@@ -399,7 +436,6 @@ rooms["1234"] = Room("Gaming room")
 async def join_room(websocket: WebSocket, room_id: str, username: str):
     room: Room | None = get_room(room_id)
 
-    print(f"Player '{username}' is attempting to join the room with id '{room_id}'.\n")
     if room is None:
         await websocket.close(code=1008, reason="Room does not exist.")
         return
