@@ -3,11 +3,8 @@ const DEBUG = false;
 const GameState = Object.freeze({
     ENTER_NAME: 0,
     WAITING_FOR_REMOTE_PLAYER: 1,
-    MAIN_MENU: 2,
-    SHOW_INSTRUCTIONS: 3,
-    SHOW_ROOMS: 4,
-    PLAYING: 5,
-    GAME_OVER: 6
+    PLAYING: 2,
+    GAME_OVER: 3
 });
 
 let currentGameState = GameState.ENTER_NAME;
@@ -514,8 +511,8 @@ function drawBodyPoseSkeletons(pose, edges, leftMargin, crop) {
 
         if (pointA.confidence > 0.1 && pointB.confidence > 0.1) {
 
-            stroke(255, 0, 0);
-            strokeWeight(2 * scaleX);
+            stroke(52, 132, 252);
+            strokeWeight(10 * scaleX);
 
             line(
                 transformX(pointA.x),
