@@ -536,5 +536,10 @@ function drawBodyPoseSkeletons(pose, edges, leftMargin, crop) {
 function gotLocalBodyPose(results) {
   if (results.length > 0) {
     localBodyPose = results[0];
+
+    // Delete unnecessary data to reduce network packet sizes
+    delete localBodyPose.box;
+    delete localBodyPose.confidence;
+    delete localBodyPose.id;
   }
 }

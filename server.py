@@ -2,23 +2,12 @@ import asyncio
 import math
 import statistics
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from typing import Literal, List, Dict
-from pydantic import BaseModel, Field, ValidationError
-from enum import IntEnum
+from typing import List, Dict
+from pydantic import Field, ValidationError
 from poses import body_poses
+from models import GameState, RoomState, BodyPoseData, ClientPoseUpdateMessage, ServerPoseUpdateMessage, ServerGameOpponentUsernameMessage, ServerGameInitialCountdownMessage, ServerGamePlayingBodyPoseMessage, ServerGameBodyPoseResultMessage, ServerGamePlayingRestMessage, ServerGameOverMessage
 
 app = FastAPI()
-
-class GameState(IntEnum):
-    INITIAL_COUNTDOWN = 0
-    PLAYING_REST = 1
-    PLAYING_BODY_POSE = 2
-    CURRENT_LEVEL_FINISHED = 3
-    GAME_OVER = 4
-
-class RoomState(IntEnum):
-    WAITING_FOR_PLAYERS = 0
-    GAME_STARTED = 1
 
 class Player:
     def __init__(self, username: str, websocket: WebSocket):
@@ -180,6 +169,7 @@ class Room:
                     await player.websocket.close(code=1008, reason="Game over.")
 
                 await self.resetRoom()
+                print("A game finished")
                 return # Finish the game loop task by itself
 
             elapsed_time = loop.time() - start_time
@@ -222,7 +212,7 @@ class Room:
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure 30 FPS
 
     async def startGame(self):
-        print("STARTING GAME")
+        print("New game started")
 
         assert self.player_a is not None
         assert self.player_b is not None
@@ -318,83 +308,6 @@ class Room:
             await self.startGame()
 
         return player
-
-class Point(BaseModel):
-    x: float
-    y: float
-
-class Keypoint(Point):
-    name: str
-    confidence: float
-
-class BodyPoseData(BaseModel):
-    keypoints: list[Keypoint]
-
-    nose: Point
-    left_eye: Point
-    right_eye: Point
-    left_ear: Point
-    right_ear: Point
-
-    left_shoulder: Point
-    right_shoulder: Point
-    left_elbow: Point
-    right_elbow: Point
-    left_wrist: Point
-    right_wrist: Point
-
-    left_hip: Point
-    right_hip: Point
-    left_knee: Point
-    right_knee: Point
-    left_ankle: Point
-    right_ankle: Point
-
-    edges: list[tuple[int, int]]
-
-class ClientPoseUpdateMessage(BaseModel):
-    type: Literal["client.pose.update"]
-    payload: BodyPoseData
-
-class ServerPoseUpdateMessage(BaseModel):
-    type: Literal["server.pose.update"]
-    payload: BodyPoseData
-
-class ServerGameOpponentUsernameMessage(BaseModel):
-    type: Literal["server.game.opponent.username"]
-    username_opponent: str
-
-class ServerGameInitialCountdownMessage(BaseModel):
-    type: Literal["server.game.initial.countdown"]
-    text: str
-    count: int
-
-class ServerGamePlayingBodyPoseMessage(BaseModel):
-    type: Literal["server.game.playing.pose"]
-    pose_id: int
-    pose_match: float
-    pose_match_opponent: float
-    text: str
-    count: int
-
-class ServerGameBodyPoseResultMessage(BaseModel):
-    type: Literal["server.game.playing.pose.result"]
-    pose_id: int
-    pose_match: float
-    pose_match_opponent: float
-    wins_sequence: str
-    wins_sequence_opponent: str
-    is_winner: bool
-    text: str
-
-class ServerGamePlayingRestMessage(BaseModel):
-    type: Literal["server.game.playing.rest"]
-    text: str
-
-class ServerGameOverMessage(BaseModel):
-    type: Literal["server.game.over"]
-    is_draw: bool
-    text: str
 
 def calculate_angle(p1: Point, p2: Point) -> float:
     dx = p2.x - p1.x
