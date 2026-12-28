@@ -23,6 +23,8 @@ let trophyWinImg = null;
 let trophyLostImg = null;
 let currentBodyPoseId = null;
 let showCurrentBodyPoseTemplate = false;
+let winnerTrophyImg = null;
+let showWinnerTrophy = false;
 let gameStarted = false;
 let textFontA = null;
 let textFontB = null;
@@ -75,6 +77,7 @@ async function preload() {
   topTabImg = await loadImage("images/top_tab.png");
   trophyWinImg = await loadImage("images/trophy_enabled.png");
   trophyLostImg = await loadImage("images/trophy_disabled.png");
+  winnerTrophyImg = await loadImage("images/trophy_winner.png");
 
   // Load background music
   music = await loadSound("audio/dbz.mp3");
@@ -120,6 +123,11 @@ function draw() {
     } else if (currentGameState == GameState.WAITING_FOR_REMOTE_PLAYER) {
         image(video, 0, 0, width, height);
         drawText("Waiting for remote player...", 80, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
+    } else if (currentGameState == GameState.GAME_OVER) {
+        image(video, 0, 0, width, height);
+        imageMode(CENTER);
+        image(winnerTrophyImg, width / 2, height / 2, winnerTrophyImg.width * (height / winnerTrophyImg.height), height);
+        drawText(textToDrawMiddleCentered, 80, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
     } else if (currentGameState == GameState.PLAYING) {
         const videoCrop = getVideoCrop(videoWidth, videoHeight);
         const panelWidth = width / 2;
@@ -394,6 +402,11 @@ function initializeWebSocketListeners(ws) {
         showCurrentOpponentBackground = true;
         music.play();
         currentGameState = GameState.PLAYING;
+    } else if (serverMessage.type == "server.game.over") {
+        showCurrentBodyPoseTemplate = false;
+        showWinnerTrophy = true;
+        textToDrawMiddleCentered = serverMessage.text;
+        currentGameState = GameState.GAME_OVER;
     }
   });
 

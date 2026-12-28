@@ -5,72 +5,9 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from typing import Literal, List, Dict
 from pydantic import BaseModel, Field, ValidationError
 from enum import IntEnum
+from poses import body_poses
 
 app = FastAPI()
-
-body_poses = {
-  "0": [{
-          "a": "left_shoulder",
-          "b": "right_shoulder",
-          "angle": 180.0
-       },
-       {
-          "a": "left_shoulder",
-          "b": "left_elbow",
-          "angle": 0.0
-       },
-       {
-          "a": "left_elbow",
-          "b": "left_wrist",
-          "angle": 0.0
-       },
-       {
-          "a": "right_shoulder",
-          "b": "right_elbow",
-          "angle": 180.0
-       },
-       {
-          "a": "right_elbow",
-          "b": "right_wrist",
-          "angle": 180.0
-       },
-       {
-          "a": "left_shoulder",
-          "b": "left_hip",
-          "angle": 93.0
-       },
-       {
-          "a": "right_shoulder",
-          "b": "right_hip",
-          "angle": 79.0
-       },
-       {
-          "a": "left_hip",
-          "b": "left_knee",
-          "angle": 88.0
-       },
-       {
-          "a": "left_knee",
-          "b": "left_ankle",
-          "angle": 91.0
-       },
-       {
-          "a": "right_hip",
-          "b": "right_knee",
-          "angle": 91.0
-       },
-       {
-          "a": "right_knee",
-          "b": "right_ankle",
-          "angle": 94.0
-       },
-       {
-          "a": "left_hip",
-          "b": "right_hip",
-          "angle": 180.0
-       },
-       ]
-}
 
 class GameState(IntEnum):
     INITIAL_COUNTDOWN = 0
@@ -196,9 +133,13 @@ class Room:
                     await player.websocket.send_text(server_message.model_dump_json())
 
                 await asyncio.sleep(4)
-
                 self.current_pose_id += 1
-                self.game_state = GameState.PLAYING_REST
+
+                if (self.current_pose_id >= len(body_poses)):
+                    self.game_state = GameState.GAME_OVER
+                else:
+                    self.game_state = GameState.PLAYING_REST
+
             elif self.game_state == GameState.PLAYING_REST:
 
                 for player in [self.player_a, self.player_b]:
@@ -210,6 +151,28 @@ class Room:
                 await asyncio.sleep(2)
                 self.game_state = GameState.PLAYING_BODY_POSE
 
+            elif self.game_state == GameState.GAME_OVER:
+                player_a_total_wins: int = self.player_a.wins_sequence.count('W')
+                player_b_total_wins: int = self.player_b.wins_sequence.count('W')
+
+                is_draw = False
+                if player_a_total_wins > player_b_total_wins:
+                    text_msg = f"Congratulations {self.player_a.username}!\nYou’ve won the tournament!"
+                if player_b_total_wins > player_a_total_wins:
+                    text_msg = f"Congratulations {self.player_b.username}!\nYou’ve won the tournament!"
+                else:
+                    text_msg = "You’ve drawn!\nCongratulations to both of you!"
+                    is_draw = True
+
+                for player in [self.player_a, self.player_b]:
+                    server_message = ServerGameOverMessage(
+                        type="server.game.over",
+                        is_draw=is_draw,
+                        text=text_msg
+                    )
+                    await player.websocket.send_text(server_message.model_dump_json())
+                await asyncio.sleep(5)
+                # TODO: Disconnect players and clean room
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
 
@@ -385,6 +348,11 @@ class ServerGameBodyPoseResultMessage(BaseModel):
 
 class ServerGamePlayingRestMessage(BaseModel):
     type: Literal["server.game.playing.rest"]
+    text: str
+
+class ServerGameOverMessage(BaseModel):
+    type: Literal["server.game.over"]
+    is_draw: bool
     text: str
 
 def calculate_angle(p1: Point, p2: Point) -> float:
