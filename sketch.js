@@ -2,11 +2,12 @@ const DEBUG = false;
 
 const GameState = Object.freeze({
     ENTER_NAME: 0,
-    MAIN_MENU: 1,
-    SHOW_INSTRUCTIONS: 2,
-    SHOW_ROOMS: 3,
-    PLAYING: 4,
-    GAME_OVER: 5
+    WAITING_FOR_REMOTE_PLAYER: 1,
+    MAIN_MENU: 2,
+    SHOW_INSTRUCTIONS: 3,
+    SHOW_ROOMS: 4,
+    PLAYING: 5,
+    GAME_OVER: 6
 });
 
 let currentGameState = GameState.ENTER_NAME;
@@ -17,6 +18,7 @@ let topTabImg = null;
 let trophyWinImg = null;
 let trophyLostImg = null;
 let currentBodyPoseId = null;
+let showCurrentBodyPoseTemplate = false;
 let gameStarted = false;
 let textFontA = null;
 let textFontB = null;
@@ -32,6 +34,7 @@ let videoWidth = 1920;
 let videoHeight = 1080;
 
 let textToDrawTopCentered = null;
+let textToDrawMiddleCenteredCountdown = null;
 let textToDrawMiddleCentered = null;
 let textToDrawTopLeftCentered = null;
 let textToDrawTopRightCentered = null;
@@ -90,12 +93,6 @@ async function setup() {
   // Get the skeleton connection information
   localBodyEdges = bodyPoseModel.getSkeleton();
 
-  // Open websocket connection
-  room_id = "1234";
-  username = "albert" + Math.floor(Math.random() * 1000);
-  websocket = new WebSocket(`ws://localhost:8000/ws/${room_id}?username=${username}`);
-  initializeWebSocketListeners(websocket);
-
   frameRate(30);
 }
 
@@ -106,6 +103,9 @@ function draw() {
     if (currentGameState == GameState.ENTER_NAME) {
         image(video, 0, 0, width, height);
         drawText("ENTER YOUR NAME", 60, "#FFFFFF", textFontA, CENTER, width / 2, height / 3);
+    } else if (currentGameState == GameState.WAITING_FOR_REMOTE_PLAYER) {
+        image(video, 0, 0, width, height);
+        drawText("Waiting for remote player...", 80, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
     } else if (currentGameState == GameState.PLAYING) {
         const videoCrop = getVideoCrop(videoWidth, videoHeight);
         const panelWidth = width / 2;
@@ -114,7 +114,7 @@ function draw() {
 
         image(video, 0, 0, panelWidth, panelHeight, videoCrop.sx, videoCrop.sy, videoCrop.sw, videoCrop.sh);
 
-        if (gameStarted && currentBodyPoseId != null) {
+        if (gameStarted && currentBodyPoseId != null && showCurrentBodyPoseTemplate) {
             tint(255, 127.5);
             drawBodyPosePatternById(currentBodyPoseId);
             noTint();
@@ -174,7 +174,11 @@ function draw() {
         }
 
         if (textToDrawMiddleCentered != null) {
-            drawText(textToDrawMiddleCentered, 160, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
+            drawText(textToDrawMiddleCentered, 100, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
+        }
+
+        if (textToDrawMiddleCenteredCountdown != null) {
+            drawText(textToDrawMiddleCenteredCountdown, 160, "#FFFFFF", textFontA, CENTER, width / 2, height/2);
         }
 
         if (textToDrawTopLeftCentered != null) {
@@ -186,8 +190,6 @@ function draw() {
         }
 
         drawPlayersWinsSequences(topPanelHeight, panelWidth)
-    } else if (currentGameState == GameState.PLAYING) {
-
     }
 }
 
@@ -235,7 +237,12 @@ function submitPlayerName() {
     }
 
     localPlayerName = playerName;
-    currentGameState = GameState.PLAYING;
+    currentGameState = GameState.WAITING_FOR_REMOTE_PLAYER;
+
+    // Open websocket connection
+    room_id = "1234";
+    websocket = new WebSocket(`ws://localhost:8000/ws/${room_id}?username=${localPlayerName}`);
+    initializeWebSocketListeners(websocket);
 
     enterNameInput.remove();
     enterNameButton.remove();
@@ -331,25 +338,40 @@ function initializeWebSocketListeners(ws) {
     }
 
     if (serverMessage.type == "server.game.initial.countdown") {
+        showCurrentBodyPoseTemplate = false;
         gameStarted = true;
         localPlayerWinsSequence = "";
         remotePlayerWinsSequence = "";
         textToDrawTopCentered = serverMessage.text;
-        textToDrawMiddleCentered = serverMessage.count;
+        textToDrawMiddleCentered = "";
+        textToDrawMiddleCenteredCountdown = serverMessage.count;
     } else if (serverMessage.type == "server.game.playing.pose") {
         currentBodyPoseId = serverMessage.pose_id;
+        showCurrentBodyPoseTemplate = true;
         textToDrawTopCentered = serverMessage.text;
-        textToDrawMiddleCentered = serverMessage.count;
+        textToDrawMiddleCentered = "";
+        textToDrawMiddleCenteredCountdown = serverMessage.count;
         textToDrawTopLeftCentered = "Match "+serverMessage.pose_match.toFixed(1)+"%";
         textToDrawTopRightCentered = "Match "+serverMessage.pose_match_opponent.toFixed(1)+"%";
     } else if (serverMessage.type == "server.game.playing.pose.result") {
+        showCurrentBodyPoseTemplate = false;
         currentBodyPoseId = serverMessage.pose_id;
         localPlayerWinsSequence = serverMessage.wins_sequence;
         remotePlayerWinsSequence = serverMessage.wins_sequence_opponent;
-        textToDrawTopCentered = serverMessage.text;
-        textToDrawMiddleCentered = "";
+        textToDrawTopCentered = "";
+        textToDrawMiddleCenteredCountdown = "";
+        textToDrawMiddleCentered = serverMessage.text;
         textToDrawTopLeftCentered = "Match "+serverMessage.pose_match.toFixed(1)+"%";
         textToDrawTopRightCentered = "Match "+serverMessage.pose_match_opponent.toFixed(1)+"%";
+    } else if (serverMessage.type == "server.game.playing.rest") {
+        showCurrentBodyPoseTemplate = false;
+        textToDrawTopCentered = "";
+        textToDrawMiddleCenteredCountdown = "";
+        textToDrawMiddleCentered = serverMessage.text;
+    } else if (serverMessage.type == "server.game.opponent.username") {
+        showCurrentBodyPoseTemplate = false;
+        remotePlayerName = serverMessage.username_opponent;
+        currentGameState = GameState.PLAYING;
     }
   });
 

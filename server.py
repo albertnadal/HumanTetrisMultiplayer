@@ -74,7 +74,7 @@ body_poses = {
 
 class GameState(IntEnum):
     INITIAL_COUNTDOWN = 0
-    NEXT_LEVEL_COUNTDOWN = 1
+    PLAYING_REST = 1
     PLAYING_BODY_POSE = 2
     CURRENT_LEVEL_FINISHED = 3
     GAME_OVER = 4
@@ -125,8 +125,8 @@ class Room:
         while self.room_state == RoomState.GAME_STARTED:
             start_time = loop.time()
 
-            # Initial countdown
             if self.game_state == GameState.INITIAL_COUNTDOWN:
+                # Initial countdown
                 for count in range(5, -1, -1):
                     server_message = ServerGameInitialCountdownMessage(
                         type="server.game.initial.countdown",
@@ -136,9 +136,10 @@ class Room:
                     await self.player_a.websocket.send_text(server_message.model_dump_json())
                     await self.player_b.websocket.send_text(server_message.model_dump_json())
                     await asyncio.sleep(1)
-                self.game_state = GameState.PLAYING_BODY_POSE
+                self.game_state = GameState.PLAYING_REST
             elif self.game_state == GameState.PLAYING_BODY_POSE:
-                textList = ["Let's go!", "", "", "", "{ Done! }"]
+                # Players are playing the current round
+                textList = [f"", "", "", "", "{ Done! }"]
                 textIndex = 0
                 messages_per_second = 4
                 self.player_a.last_pose_match = 0.0
@@ -194,9 +195,20 @@ class Room:
                     )
                     await player.websocket.send_text(server_message.model_dump_json())
 
-                await asyncio.sleep(3)
+                await asyncio.sleep(4)
+
                 self.current_pose_id += 1
-                #self.game_state = GameState.NEXT_LEVEL_COUNTDOWN
+                self.game_state = GameState.PLAYING_REST
+            elif self.game_state == GameState.PLAYING_REST:
+
+                for player in [self.player_a, self.player_b]:
+                    server_message = ServerGamePlayingRestMessage(
+                        type="server.game.playing.rest",
+                        text=f"Get ready for Round {self.current_pose_id+1}!"
+                    )
+                    await player.websocket.send_text(server_message.model_dump_json())
+                await asyncio.sleep(2)
+                self.game_state = GameState.PLAYING_BODY_POSE
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
@@ -235,11 +247,21 @@ class Room:
 
     async def startGame(self):
         print("STARTING GAME")
-        self.room_state = RoomState.GAME_STARTED
-        self.game_state = GameState.INITIAL_COUNTDOWN
 
         assert self.player_a is not None
         assert self.player_b is not None
+
+        # Notify opponent username to players
+        server_message = ServerGameOpponentUsernameMessage(
+            type="server.game.opponent.username",
+            username_opponent=self.player_b.username
+        )
+        await self.player_a.websocket.send_text(server_message.model_dump_json())
+        server_message.username_opponent=self.player_a.username
+        await self.player_b.websocket.send_text(server_message.model_dump_json())
+
+        self.room_state = RoomState.GAME_STARTED
+        self.game_state = GameState.INITIAL_COUNTDOWN
 
         self.player_a.wins_sequence = ""
         self.player_a.wins_sequence_opponent = ""
@@ -334,6 +356,10 @@ class ServerPoseUpdateMessage(BaseModel):
     type: Literal["server.pose.update"]
     payload: BodyPoseData
 
+class ServerGameOpponentUsernameMessage(BaseModel):
+    type: Literal["server.game.opponent.username"]
+    username_opponent: str
+
 class ServerGameInitialCountdownMessage(BaseModel):
     type: Literal["server.game.initial.countdown"]
     text: str
@@ -355,6 +381,10 @@ class ServerGameBodyPoseResultMessage(BaseModel):
     wins_sequence: str
     wins_sequence_opponent: str
     is_winner: bool
+    text: str
+
+class ServerGamePlayingRestMessage(BaseModel):
+    type: Literal["server.game.playing.rest"]
     text: str
 
 def calculate_angle(p1: Point, p2: Point) -> float:
