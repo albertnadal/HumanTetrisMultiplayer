@@ -172,7 +172,11 @@ class Room:
                     )
                     await player.websocket.send_text(server_message.model_dump_json())
                 await asyncio.sleep(5)
-                # TODO: Disconnect players and clean room
+
+                # Disconnect websockets and clean room
+                for player in [self.player_a, self.player_b]:
+                    await player.websocket.close(code=1008, reason="Game over.")
+
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
 

@@ -220,7 +220,7 @@ function draw() {
 }
 
 function showEnterPlayerNameForm() {
-    enterNameInput = createInput("");
+    enterNameInput = createInput(localPlayerName != null ? localPlayerName : "");
     enterNameInput.attribute("placeholder", "Enter your nickname");
     enterNameInput.size(450, 55);
     enterNameInput.style("font-family", "Freedom-10eM");
@@ -348,13 +348,40 @@ function getVideoCrop() {
     return { sx, sy, sw, sh };
 }
 
+function resetGame() {
+    music.stop();
+    isConnected = false;
+    currentGameState = GameState.ENTER_NAME;
+    currentOpponentBackgroundId = null;
+    showCurrentOpponentBackground = false;
+    currentBodyPoseId = null;
+    showCurrentBodyPoseTemplate = false;
+    showWinnerTrophy = false;
+    gameStarted = false;
+    websocket = null
+    localBodyPose = null;
+    remoteBodyPose = null;
+
+    textToDrawTopCentered = null;
+    textToDrawMiddleCenteredCountdown = null;
+    textToDrawMiddleCentered = null;
+    textToDrawTopLeftCentered = null;
+    textToDrawTopRightCentered = null;
+
+    remotePlayerName = null;
+    localPlayerWinsSequence = null
+    remotePlayerWinsSequence = null
+
+    showEnterPlayerNameForm();
+}
+
 function initializeWebSocketListeners(ws) {
   ws.addEventListener("open", () => {
     isConnected = true;
   });
 
   ws.addEventListener("close", () => {
-    isConnected = false;
+    resetGame();
   });
 
   ws.addEventListener("message", (e) => {
