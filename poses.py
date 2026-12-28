@@ -60,8 +60,6 @@ body_poses = {
           "angle": 180.0
        },
        ],
-}
-"""
   "1": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
@@ -123,6 +121,8 @@ body_poses = {
           "angle": 180.0
        },
        ],
+}
+"""
   "2": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
