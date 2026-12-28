@@ -14,6 +14,10 @@ let currentGameState = GameState.ENTER_NAME;
 let video = null;
 let maxBodyPoses = 10
 let bodyPosePatternImg = [];
+let maxBackgroundImages = 4;
+let opponentBackgroundImg = [];
+let currentOpponentBackgroundId = null;
+let showCurrentOpponentBackground = false;
 let topTabImg = null;
 let trophyWinImg = null;
 let trophyLostImg = null;
@@ -23,7 +27,7 @@ let gameStarted = false;
 let textFontA = null;
 let textFontB = null;
 let topPanelHeight = 0;
-var websocket = null
+let websocket = null
 let bodyPoseModel = null;
 let localBodyPose = null;
 let localBodyEdges = null;
@@ -47,6 +51,8 @@ let remotePlayerWinsSequence = null
 let enterNameInput = null;
 let enterNameButton = null;
 
+let music = null;
+
 async function preload() {
   // Load the bodyPose model
   bodyPoseModel = ml5.bodyPose();
@@ -54,6 +60,11 @@ async function preload() {
   // Load all body pose images
   for (let i = 0; i < maxBodyPoses; i++) {
     bodyPosePatternImg[i] = await loadImage(`images/${i}.png`);
+  }
+
+  // Load all opponent background images
+  for (let i = 0; i < maxBackgroundImages; i++) {
+    opponentBackgroundImg[i] = await loadImage(`images/bg${i}.jpg`);
   }
 
   // Load text fonts
@@ -64,6 +75,9 @@ async function preload() {
   topTabImg = await loadImage("images/top_tab.png");
   trophyWinImg = await loadImage("images/trophy_enabled.png");
   trophyLostImg = await loadImage("images/trophy_disabled.png");
+
+  // Load background music
+  music = await loadSound("audio/dbz.mp3");
 }
 
 async function setup() {
@@ -118,6 +132,10 @@ function draw() {
             tint(255, 127.5);
             drawBodyPosePatternById(currentBodyPoseId);
             noTint();
+        }
+
+        if (gameStarted && currentOpponentBackgroundId != null && showCurrentOpponentBackground) {
+            drawOpponentBackgroundById(currentOpponentBackgroundId)
         }
 
         // Draw remote player body pose
@@ -364,6 +382,7 @@ function initializeWebSocketListeners(ws) {
         textToDrawTopLeftCentered = "Match "+serverMessage.pose_match.toFixed(1)+"%";
         textToDrawTopRightCentered = "Match "+serverMessage.pose_match_opponent.toFixed(1)+"%";
     } else if (serverMessage.type == "server.game.playing.rest") {
+        currentOpponentBackgroundId = Math.floor(Math.random() * maxBackgroundImages);
         showCurrentBodyPoseTemplate = false;
         textToDrawTopCentered = "";
         textToDrawMiddleCenteredCountdown = "";
@@ -371,6 +390,9 @@ function initializeWebSocketListeners(ws) {
     } else if (serverMessage.type == "server.game.opponent.username") {
         showCurrentBodyPoseTemplate = false;
         remotePlayerName = serverMessage.username_opponent;
+        currentOpponentBackgroundId = Math.floor(Math.random() * maxBackgroundImages);
+        showCurrentOpponentBackground = true;
+        music.play();
         currentGameState = GameState.PLAYING;
     }
   });
@@ -380,31 +402,39 @@ function initializeWebSocketListeners(ws) {
   });
 }
 
-function drawBodyPosePatternById(bodyPoseId) {
-    if (!bodyPosePatternImg[bodyPoseId]) return;
-
+function drawCenteredImageAt(img, xOffset) {
     const panelWidth = width / 2;
     const panelHeight = height;
 
     // Escala per ajustar la imatge a l'alçada del panell
-    const scale = panelHeight / bodyPosePatternImg[bodyPoseId].height;
+    const scale = panelHeight / img.height;
 
     // Amplada de la imatge després de l'escalat
-    const scaledWidth = bodyPosePatternImg[bodyPoseId].width * scale;
+    const scaledWidth = img.width * scale;
 
     // Amplada de la porció visible de la imatge
     const visibleWidth = panelWidth / scale;
 
     // Retall centrat horitzontalment
-    const sx = (bodyPosePatternImg[bodyPoseId].width - visibleWidth) / 2;
+    const sx = (img.width - visibleWidth) / 2;
 
     image(
-        bodyPosePatternImg[bodyPoseId],
-        0, 0,
+        img,
+        xOffset, 0,
         panelWidth, panelHeight,
         sx, 0,
-        visibleWidth, bodyPosePatternImg[bodyPoseId].height
+        visibleWidth, img.height
     );
+}
+
+function drawOpponentBackgroundById(bgId) {
+    if (!opponentBackgroundImg[bgId] || bgId >= maxBackgroundImages) return;
+    drawCenteredImageAt(opponentBackgroundImg[bgId], width / 2);
+}
+
+function drawBodyPosePatternById(bodyPoseId) {
+    if (!bodyPosePatternImg[bodyPoseId] || bodyPoseId >= maxBodyPoses) return;
+    drawCenteredImageAt(bodyPosePatternImg[bodyPoseId], 0);
 }
 
 function drawBodyPoseSkeletons(pose, edges, leftMargin, crop) {

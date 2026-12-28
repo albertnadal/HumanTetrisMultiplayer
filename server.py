@@ -127,7 +127,7 @@ class Room:
 
             if self.game_state == GameState.INITIAL_COUNTDOWN:
                 # Initial countdown
-                for count in range(5, -1, -1):
+                for count in range(15, -1, -1):
                     server_message = ServerGameInitialCountdownMessage(
                         type="server.game.initial.countdown",
                         text="( Players, get into your positions! )",
