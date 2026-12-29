@@ -27,6 +27,7 @@ let showInitialPosition = false;
 let gameStarted = false;
 let textFontA = null;
 let textFontB = null;
+let textFontC = null;
 let topPanelHeight = 0;
 let websocket = null
 let bodyPoseModel = null;
@@ -34,6 +35,7 @@ let localBodyPose = null;
 let localBodyEdges = null;
 let remoteBodyPose = null;
 let isConnected = false;
+let serverAddress = "localhost:8000"
 
 let videoWidth = 1920;
 let videoHeight = 1080;
@@ -50,6 +52,7 @@ let localPlayerWinsSequence = null
 let remotePlayerWinsSequence = null
 
 let enterNameInput = null;
+let enterServerAddressInput = null;
 let enterNameButton = null;
 
 let music = null;
@@ -71,6 +74,7 @@ async function preload() {
   // Load text fonts
   textFontA = await loadFont("fonts/LoveDays-2v7Oe.ttf");
   textFontB = await loadFont("fonts/Freedom-10eM.ttf");
+  textFontC = await loadFont("fonts/DigivaTrialMedium-lxzqq.ttf");
 
   // Load other images
   topTabImg = await loadImage("images/top_tab.png");
@@ -227,7 +231,7 @@ function showEnterPlayerNameForm() {
     enterNameInput = createInput(localPlayerName != null ? localPlayerName : "");
     enterNameInput.attribute("placeholder", "Enter your nickname");
     enterNameInput.size(450, 55);
-    enterNameInput.style("font-family", "Freedom-10eM");
+    enterNameInput.style("font-family", "DigivaTrialMedium-lxzqq");
     enterNameInput.style("font-size", "24px");
     enterNameInput.style("text-align", "center");
     enterNameInput.style("border-radius", "15px");
@@ -239,6 +243,21 @@ function showEnterPlayerNameForm() {
     enterNameInput.style("box-sizing", "border-box");
     enterNameInput.position(width / 2 - 450/2, height / 2 - 30);
 
+    enterServerAddressInput = createInput(serverAddress != null ? serverAddress : "");
+    enterServerAddressInput.attribute("placeholder", "Enter the server address");
+    enterServerAddressInput.size(450, 55);
+    enterServerAddressInput.style("font-family", "DigivaTrialMedium-lxzqq");
+    enterServerAddressInput.style("font-size", "24px");
+    enterServerAddressInput.style("text-align", "center");
+    enterServerAddressInput.style("border-radius", "15px");
+    enterServerAddressInput.style("border", "2px solid #3a86ff");
+    enterServerAddressInput.style("background-color", "#252538");
+    enterServerAddressInput.style("color", "#ffffff");
+    enterServerAddressInput.style("outline", "none");
+    enterServerAddressInput.style("padding", "5px 15px");
+    enterServerAddressInput.style("box-sizing", "border-box");
+    enterServerAddressInput.position(width / 2 - 450/2, height / 2 + 45);
+
     enterNameButton = createButton("PLAY!");
     enterNameButton.size(200, 50);
     enterNameButton.style("font-family", "LoveDays-2v7Oe");
@@ -249,43 +268,48 @@ function showEnterPlayerNameForm() {
     enterNameButton.style("background-color", "#3a86ff");
     enterNameButton.style("color", "#ffffff");
     enterNameButton.style("cursor", "pointer");
-    enterNameButton.position(width / 2 - 200/2, height / 2 + 45);
-    enterNameButton.mousePressed(submitPlayerName);
+    enterNameButton.position(width / 2 - 200/2, height / 2 + 130);
+    enterNameButton.mousePressed(submitPlayerNameAndServerAddress);
 
     enterNameInput.elt.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
-            submitPlayerName();
+            submitPlayerNameAndServerAddress();
         }
     });
 }
 
-function submitPlayerName() {
+function submitPlayerNameAndServerAddress() {
     const playerName = enterNameInput.value().trim();
+    const serverHost = enterServerAddressInput.value().trim();
 
-    if (playerName.length === 0) {
+    if ((playerName.length === 0) || (serverHost.length === 0)) {
         return;
     }
 
     localPlayerName = playerName;
+    serverAddress = serverHost;
     currentGameState = GameState.WAITING_FOR_REMOTE_PLAYER;
 
     // Open websocket connection
     room_id = "1234";
-    websocket = new WebSocket(`ws://localhost:8000/ws/${room_id}?username=${localPlayerName}`);
+    websocket = new WebSocket(`ws://${serverAddress}/ws/${room_id}?username=${localPlayerName}`);
     initializeWebSocketListeners(websocket);
 
     enterNameInput.remove();
+    enterServerAddressInput.remove();
     enterNameButton.remove();
 
     enterNameInput = null;
+    enterServerAddressInput = null;
     enterNameButton = null;
 }
 
 function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
-    if ((enterNameInput != null) && (enterNameButton != null)) {
+    if ((enterNameInput != null) && (enterServerAddressInput != null) && (enterNameButton != null)) {
         enterNameInput.position(width / 2 - 450/2, height / 2 - 30);
-        enterNameButton.position(width / 2 - 200/2, height / 2 + 45);
+        enterServerAddressInput.position(width / 2 - 450/2, height / 2 + 45);
+        enterNameButton.position(width / 2 - 200/2, height / 2 + 130);
     }
 }
 
