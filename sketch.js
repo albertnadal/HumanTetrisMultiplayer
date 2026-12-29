@@ -56,6 +56,9 @@ let enterServerAddressInput = null;
 let enterNameButton = null;
 
 let music = null;
+let fail_fx = null;
+let super_fx = null;
+let applause_fx = null;
 
 async function preload() {
   // Load the bodyPose model
@@ -83,8 +86,11 @@ async function preload() {
   winnerTrophyImg = await loadImage("images/trophy_winner.png");
   initialPositionImg = await loadImage("images/initial_position.png");
 
-  // Load background music
+  // Load fx and background music
   music = await loadSound("audio/dbz.mp3");
+  fail_fx = await loadSound("audio/fail.mp3");
+  super_fx = await loadSound("audio/super.mp3");
+  applause_fx = await loadSound("audio/applause.mp3");
 }
 
 async function setup() {
@@ -446,6 +452,7 @@ function initializeWebSocketListeners(ws) {
         currentBodyPoseId = serverMessage.pose_id;
         localPlayerWinsSequence = serverMessage.wins_sequence;
         remotePlayerWinsSequence = serverMessage.wins_sequence_opponent;
+        (localPlayerWinsSequence.endsWith('W') ? super_fx : fail_fx).play();
         textToDrawTopCentered = "";
         textToDrawMiddleCenteredCountdown = "";
         textToDrawMiddleCentered = serverMessage.text;
@@ -466,6 +473,7 @@ function initializeWebSocketListeners(ws) {
         music.play();
         currentGameState = GameState.PLAYING;
     } else if (serverMessage.type == "server.game.over") {
+        applause_fx.play();
         showCurrentBodyPoseTemplate = false;
         showInitialPosition = false;
         showWinnerTrophy = true;
