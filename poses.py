@@ -68,52 +68,52 @@ body_poses = {
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 36.0
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 180.0
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 125.0
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 0.0
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 120.0
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 34.0
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 54.0
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 110.0
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 60.0
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 70.0
        },
        {
           "a": "left_hip",
@@ -121,149 +121,147 @@ body_poses = {
           "angle": 180.0
        },
        ],
-}
-"""
   "2": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 170.0
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 22.0
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 27.0
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 144.0
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 140.0
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 77.0
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 57.0
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 12.0
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 13.0
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 82.0
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 90.0
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 146.0
        },
        ],
   "3": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 170.0
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 5.0
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 4.0
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 90.0
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 30.0
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 90.0
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 80.0
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 18.0
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 90.0
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 90.0
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 90.0
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 163.0
        },
        ],
   "4": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 170.0
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 80.0
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 85.0
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 173.0
        },
        {
           "a": "right_elbow",
@@ -273,343 +271,342 @@ body_poses = {
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 96.0
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 76.0
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 15.0
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 90.0
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 165.0
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 22.0
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 166.0
        },
        ],
   "5": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 160.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 5.0 #DONE
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 3.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 160.0 #DONE
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 147.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 130.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 108.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 90.0 #DONE
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 83.0 #DONE
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 148.0 #DONE
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 180.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 150.0 #DONE
        },
        ],
   "6": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 42.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 146.0 #DONE
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 144.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 120.0 #DONE
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 168.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 6.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 9.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 12.0 #DONE
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 7.0 #DONE
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 78.0 #DONE
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 85.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 102.0 #DONE
        },
        ],
   "7": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 170.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 28.0 #DONE
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 18.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 180.0 #DONE
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 180.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 78.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 58.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 20.0 #DONE
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 31.0 #DONE
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 90.0 #DONE
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 90.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 151.0 #DONE
        },
        ],
   "8": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 157.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 124.0 #DONE
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 160.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 120.0 #DONE
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 130.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 72.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 47.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 0.0 #DONE
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 90.0 #DONE
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 152.0 #DONE
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 157.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 167.0 #DONE
        },
        ],
   "9": [{
           "a": "left_shoulder",
           "b": "right_shoulder",
-          "angle": 180.0
+          "angle": 143.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_elbow",
-          "angle": 0.0
+          "angle": 10.0 #DONE
        },
        {
           "a": "left_elbow",
           "b": "left_wrist",
-          "angle": 0.0
+          "angle": 9.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_elbow",
-          "angle": 180.0
+          "angle": 124.0 #DONE
        },
        {
           "a": "right_elbow",
           "b": "right_wrist",
-          "angle": 180.0
+          "angle": 125.0 #DONE
        },
        {
           "a": "left_shoulder",
           "b": "left_hip",
-          "angle": 93.0
+          "angle": 136.0 #DONE
        },
        {
           "a": "right_shoulder",
           "b": "right_hip",
-          "angle": 79.0
+          "angle": 117.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "left_knee",
-          "angle": 88.0
+          "angle": 90.0 #DONE
        },
        {
           "a": "left_knee",
           "b": "left_ankle",
-          "angle": 91.0
+          "angle": 90.0 #DONE
        },
        {
           "a": "right_hip",
           "b": "right_knee",
-          "angle": 91.0
+          "angle": 168.0 #DONE
        },
        {
           "a": "right_knee",
           "b": "right_ankle",
-          "angle": 94.0
+          "angle": 60.0 #DONE
        },
        {
           "a": "left_hip",
           "b": "right_hip",
-          "angle": 180.0
+          "angle": 158.0 #DONE
        },
        ],
 }
-"""
