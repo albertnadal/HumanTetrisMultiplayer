@@ -55,6 +55,7 @@ let enterNameInput = null;
 let enterServerAddressInput = null;
 let enterNameButton = null;
 
+let audioContext = null;
 let music = null;
 let fail_fx = null;
 let super_fx = null;
@@ -87,10 +88,11 @@ async function preload() {
   initialPositionImg = await loadImage("images/initial_position.png");
 
   // Load fx and background music
-  music = await loadSound("audio/dbz.mp3");
-  fail_fx = await loadSound("audio/fail.mp3");
-  super_fx = await loadSound("audio/super.mp3");
-  applause_fx = await loadSound("audio/applause.mp3");
+  audioContext = new AudioContext();
+  music = new Audio("audio/dbz.mp3");
+  fail_fx = new Audio("audio/fail.mp3");
+  super_fx = new Audio("audio/super.mp3");
+  applause_fx = new Audio("audio/applause.mp3");
 }
 
 async function setup() {
@@ -383,7 +385,8 @@ function getVideoCrop() {
 }
 
 function resetGame() {
-    music.stop();
+    music.pause();
+    music.currentTime = 0;
     isConnected = false;
     currentGameState = GameState.ENTER_NAME;
     currentOpponentBackgroundId = null;
@@ -452,7 +455,11 @@ function initializeWebSocketListeners(ws) {
         currentBodyPoseId = serverMessage.pose_id;
         localPlayerWinsSequence = serverMessage.wins_sequence;
         remotePlayerWinsSequence = serverMessage.wins_sequence_opponent;
-        (localPlayerWinsSequence.endsWith('W') ? super_fx : fail_fx).play();
+        audioContext.resume().then(() => {
+            fx_sound = (localPlayerWinsSequence.endsWith('W') ? super_fx : fail_fx)
+            fx_sound.currentTime = 0;
+            fx_sound.play();
+        });
         textToDrawTopCentered = "";
         textToDrawMiddleCenteredCountdown = "";
         textToDrawMiddleCentered = serverMessage.text;
@@ -470,10 +477,16 @@ function initializeWebSocketListeners(ws) {
         remotePlayerName = serverMessage.username_opponent;
         currentOpponentBackgroundId = Math.floor(Math.random() * maxBackgroundImages);
         showCurrentOpponentBackground = true;
-        music.play();
+        audioContext.resume().then(() => {
+            music.currentTime = 0;
+            music.play();
+        });
         currentGameState = GameState.PLAYING;
     } else if (serverMessage.type == "server.game.over") {
-        applause_fx.play();
+        audioContext.resume().then(() => {
+            applause_fx.currentTime = 0;
+            applause_fx.play();
+        });
         showCurrentBodyPoseTemplate = false;
         showInitialPosition = false;
         showWinnerTrophy = true;
