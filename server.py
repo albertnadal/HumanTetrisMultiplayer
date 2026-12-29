@@ -2,6 +2,7 @@ import asyncio
 import math
 import statistics
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.websockets import WebSocketState
 from typing import List, Dict
 from pydantic import Field, ValidationError
 from poses import body_poses
@@ -24,13 +25,11 @@ class Player:
             while True:
                 await asyncio.sleep(0.5)
 
-                if self.websocket.client_state.value == 3:
+                if (self.websocket.client_state != WebSocketState.CONNECTED) or (self.websocket.application_state != WebSocketState.CONNECTED) :
                     break
 
         except Exception as e:
             print(f"Error checking websocket: {e}")
-
-        print(f"Player '{self.username}' disconnected.")
 
 class Room:
     def __init__(self, name: str):
@@ -148,7 +147,7 @@ class Room:
                 is_draw = False
                 if player_a_total_wins > player_b_total_wins:
                     text_msg = f"Congratulations {self.player_a.username}!\nYou’ve won the tournament!"
-                if player_b_total_wins > player_a_total_wins:
+                elif player_b_total_wins > player_a_total_wins:
                     text_msg = f"Congratulations {self.player_b.username}!\nYou’ve won the tournament!"
                 else:
                     text_msg = "You’ve drawn!\nCongratulations to both of you!"
@@ -164,16 +163,19 @@ class Room:
                 await asyncio.sleep(8)
 
                 # Disconnect websockets and clean room
-                for player in [self.player_a, self.player_b]:
-                    print(f"Player '{player.username}' is leaving the room '{self.name}'. Reason: Game over.")
-                    await player.websocket.close(code=1008, reason="Game over.")
-
-                await self.resetRoom()
-                print("A game finished")
+                await self.disconnectPlayersAndResetRoom("Game over")
+                print("Game over.")
                 return # Finish the game loop task by itself
 
             elapsed_time = loop.time() - start_time
             await asyncio.sleep(max(0, 0.033 - elapsed_time)) # Ensure max 30 ticks per second
+
+    async def disconnectPlayersAndResetRoom(self, reason: str):
+        for player in [self.player_a, self.player_b]:
+            if player.websocket.client_state == WebSocketState.CONNECTED:
+                print(f"Player '{player.username}' is leaving the room '{self.name}'. Reason: {reason}.")
+                await player.websocket.close(code=1001, reason=reason)
+        await self.reset()
 
     async def broadcastPlayersBodyPoses(self):
         loop = asyncio.get_running_loop()
@@ -192,6 +194,8 @@ class Room:
                     await self.player_a.websocket.send_text(server_message.model_dump_json())
                 except WebSocketDisconnect:
                     print(f"Player '{self.player_a.username}' has been disconnected.")
+                    await self.disconnectPlayersAndResetRoom("Forced disconnection by the server")
+                    return
                 except asyncio.CancelledError:
                     raise
 
@@ -205,6 +209,8 @@ class Room:
                     await self.player_b.websocket.send_text(server_message.model_dump_json())
                 except WebSocketDisconnect:
                     print(f"Player '{self.player_b.username}' has been disconnected.")
+                    await self.disconnectPlayersAndResetRoom("Forced disconnection by the server")
+                    return
                 except asyncio.CancelledError:
                     raise
 
@@ -241,7 +247,7 @@ class Room:
 
     async def handleIncomingPlayerMessages(self, player: Player):
         try:
-            while True:
+            while self.room_state == RoomState.GAME_STARTED:
                 data: str = await player.websocket.receive_text()
 
                 try:
@@ -255,28 +261,38 @@ class Room:
                     print(e)
         except WebSocketDisconnect:
             print(f"Player '{player.username}' has been disconnected.")
+            await self.disconnectPlayersAndResetRoom("Forced disconnection by the server")
+            return
         except asyncio.CancelledError:
             raise
 
-    async def resetRoom(self):
-        # Stop all running tasks
-        if (self.player_a_task is not None and self.player_b_task is not None and self.broadcast_players_poses_task is not None):
-            tasks = [
-                self.player_a_task,
-                self.player_b_task,
-                self.broadcast_players_poses_task
-            ]
+    async def reset(self):
+        # Stop all running tasks except the task thas has invoked the reset
+        current_task = asyncio.current_task()
 
-            for task in tasks:
-                if task and not task.done():
-                    task.cancel()
+        tasks = [
+            self.player_a_task,
+            self.player_b_task,
+            self.game_loop_task,
+            self.broadcast_players_poses_task
+        ]
 
-            await asyncio.gather(*tasks, return_exceptions=True)
+        tasks_to_cancel = [
+            task for task in tasks
+            if task is not None
+            and task is not current_task
+            and not task.done()
+        ]
 
-            self.player_a_task = None
-            self.player_b_task = None
-            self.game_loop_task = None
-            self.broadcast_players_poses_task = None
+        for task in tasks_to_cancel:
+            task.cancel()
+
+        await asyncio.gather(*tasks_to_cancel, return_exceptions=True)
+
+        self.player_a_task = None
+        self.player_b_task = None
+        self.game_loop_task = None
+        self.broadcast_players_poses_task = None
 
         # Reset variables with default values
         self.room_state: RoomState = RoomState.WAITING_FOR_PLAYERS

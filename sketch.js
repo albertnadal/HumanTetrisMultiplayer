@@ -385,7 +385,10 @@ function initializeWebSocketListeners(ws) {
     isConnected = true;
   });
 
-  ws.addEventListener("close", () => {
+  ws.addEventListener("close", (event) => {
+    console.log("Close code:", event.code);
+    console.log("Close reason:", event.reason);
+    console.log("Was clean:", event.wasClean);
     resetGame();
   });
 
