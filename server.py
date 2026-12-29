@@ -8,6 +8,12 @@ from pydantic import Field, ValidationError
 from poses import body_poses
 from models import GameState, RoomState, BodyPoseData, ClientPoseUpdateMessage, ServerPoseUpdateMessage, ServerGameOpponentUsernameMessage, ServerGameInitialCountdownMessage, ServerGamePlayingBodyPoseMessage, ServerGameBodyPoseResultMessage, ServerGamePlayingRestMessage, ServerGameOverMessage
 
+INITIAL_COUNTDOWN_DURATION = 15
+ROUND_DURATION = 8
+ROUND_BREAK_DURATION = 2
+ROUND_RESULT_DURATION = 4
+CONGRATULATIONS_DURATION = 8
+
 app = FastAPI()
 
 class Player:
@@ -53,7 +59,7 @@ class Room:
 
             if self.game_state == GameState.INITIAL_COUNTDOWN:
                 # Initial countdown
-                for count in range(15, -1, -1):
+                for count in range(INITIAL_COUNTDOWN_DURATION, -1, -1):
                     server_message = ServerGameInitialCountdownMessage(
                         type="server.game.initial.countdown",
                         text="( Players, get into your positions! )",
@@ -73,7 +79,7 @@ class Room:
                 self.player_b.last_pose_match = 0.0
                 self.player_b.last_pose_match_opponent = 0.0
 
-                for count in range(8, -1, -1):
+                for count in range(ROUND_DURATION, -1, -1):
                     for _ in range(messages_per_second):
                         server_message = ServerGamePlayingBodyPoseMessage(
                             type="server.game.playing.pose",
@@ -121,7 +127,7 @@ class Room:
                     )
                     await player.websocket.send_text(server_message.model_dump_json())
 
-                await asyncio.sleep(4)
+                await asyncio.sleep(ROUND_RESULT_DURATION)
                 self.current_pose_id += 1
 
                 if (self.current_pose_id >= len(body_poses)):
@@ -137,7 +143,7 @@ class Room:
                         text=f"Get ready for Round {self.current_pose_id+1}!"
                     )
                     await player.websocket.send_text(server_message.model_dump_json())
-                await asyncio.sleep(2)
+                await asyncio.sleep(ROUND_BREAK_DURATION)
                 self.game_state = GameState.PLAYING_BODY_POSE
 
             elif self.game_state == GameState.GAME_OVER:
@@ -160,7 +166,7 @@ class Room:
                         text=text_msg
                     )
                     await player.websocket.send_text(server_message.model_dump_json())
-                await asyncio.sleep(8)
+                await asyncio.sleep(CONGRATULATIONS_DURATION)
 
                 # Disconnect websockets and clean room
                 await self.disconnectPlayersAndResetRoom("Game over")
