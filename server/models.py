@@ -24,12 +24,6 @@ class Keypoint(Point):
 class BodyPoseData(BaseModel):
     keypoints: list[Keypoint]
 
-    nose: Point
-    left_eye: Point
-    right_eye: Point
-    left_ear: Point
-    right_ear: Point
-
     left_shoulder: Point
     right_shoulder: Point
     left_elbow: Point

@@ -599,5 +599,10 @@ function gotLocalBodyPose(results) {
     delete localBodyPose.box;
     delete localBodyPose.confidence;
     delete localBodyPose.id;
+    delete localBodyPose.left_ear;
+    delete localBodyPose.right_ear;
+    delete localBodyPose.left_eye;
+    delete localBodyPose.right_eye;
+    delete localBodyPose.nose;
   }
 }
