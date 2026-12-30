@@ -54,6 +54,7 @@ let remotePlayerWinsSequence = null
 let enterNameInput = null;
 let enterServerAddressInput = null;
 let enterNameButton = null;
+let fullscreenButton = null;
 
 let audioContext = null;
 let music = null;
@@ -279,6 +280,17 @@ function showEnterPlayerNameForm() {
     enterNameButton.position(width / 2 - 200/2, height / 2 + 130);
     enterNameButton.mousePressed(submitPlayerNameAndServerAddress);
 
+    fullscreenButton = createButton("⛶ FULLSCREEN");
+    fullscreenButton.position(width - 180, 20);
+    fullscreenButton.size(160, 45);
+    fullscreenButton.style("font-size", "18px");
+    fullscreenButton.style("background-color", "#3a86ff");
+    fullscreenButton.style("color", "#ffffff");
+    fullscreenButton.style("border", "none");
+    fullscreenButton.style("border-radius", "10px");
+    fullscreenButton.style("cursor", "pointer");
+    fullscreenButton.mousePressed(toggleFullscreen);
+
     enterNameInput.elt.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
             submitPlayerNameAndServerAddress();
@@ -306,18 +318,29 @@ function submitPlayerNameAndServerAddress() {
     enterNameInput.remove();
     enterServerAddressInput.remove();
     enterNameButton.remove();
+    fullscreenButton.remove();
 
     enterNameInput = null;
     enterServerAddressInput = null;
     enterNameButton = null;
+    fullscreenButton = null;
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
 }
 
 function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
-    if ((enterNameInput != null) && (enterServerAddressInput != null) && (enterNameButton != null)) {
+    if ((enterNameInput != null) && (enterServerAddressInput != null) && (enterNameButton != null) && (fullscreenButton != null)) {
         enterNameInput.position(width / 2 - 450/2, height / 2 - 30);
         enterServerAddressInput.position(width / 2 - 450/2, height / 2 + 45);
         enterNameButton.position(width / 2 - 200/2, height / 2 + 130);
+        fullscreenButton.position(width - 180, 20);
     }
 }
 
